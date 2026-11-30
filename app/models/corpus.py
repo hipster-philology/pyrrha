@@ -865,6 +865,12 @@ class WordToken(db.Model):
         db.Index('ix_word_token_corpus_order', 'corpus', 'order_id'),
         # Covers the similarity query: find all tokens in a corpus sharing a form
         db.Index('ix_word_token_corpus_form', 'corpus', 'form'),
+        # Case-insensitive search (exact, and ordering): column_search_filter and token_search use lower(...)
+        db.Index('ix_word_token_corpus_lower_form', 'corpus', db.func.lower(form)),
+        db.Index('ix_word_token_corpus_lower_lemma', 'corpus', db.func.lower(lemma)),
+        # "Needs review" list: only the few flagged tokens are indexed
+        db.Index('ix_word_token_corpus_review', 'corpus', 'order_id',
+                 postgresql_where=db.text('needs_review'), sqlite_where=db.text('needs_review')),
     )
 
     _changes = db.relationship("ChangeRecord")
@@ -1104,34 +1110,31 @@ class WordToken(db.Model):
         if not token_list:
             return
 
-        # Self-join: for each page token count OTHER corpus tokens that share
-        # the same form and at least one annotation field (lemma, POS, or morph).
-        # This avoids loading all matching corpus rows into Python.
-        PageToken = aliased(WordToken, flat=True)
-        CorpusToken = aliased(WordToken, flat=True)
-
-        rows = db.session.query(
-            PageToken.id,
-            func.count(CorpusToken.id)
-        ).join(
-            CorpusToken,
-            and_(
-                CorpusToken.corpus == PageToken.corpus,
-                CorpusToken.form == PageToken.form,
-                CorpusToken.id != PageToken.id,
-                or_(
-                    CorpusToken.lemma == PageToken.lemma,
-                    CorpusToken.POS == PageToken.POS,
-                    CorpusToken.morph == PageToken.morph,
-                )
-            )
+        # For each page token, count the OTHER corpus tokens that share its form and at least one annotation
+        # field (lemma, POS or morph). Rather than joining every page token with every token sharing its form
+        # (a frequent form such as a punctuation mark would be joined hundreds of times), we read each
+        # distinct form of the page once, grouped by annotation, and count in Python.
+        corpus_id = corpus.id if hasattr(corpus, "id") else corpus
+        forms = {token.form for token in token_list}
+        groups = {}
+        for form, lemma, POS, morph, count in db.session.query(
+            WordToken.form, WordToken.lemma, WordToken.POS, WordToken.morph, func.count(WordToken.id)
         ).filter(
-            PageToken.id.in_([t.id for t in token_list])
-        ).group_by(PageToken.id).all()
+            WordToken.corpus == corpus_id, WordToken.form.in_(forms)
+        ).group_by(WordToken.form, WordToken.lemma, WordToken.POS, WordToken.morph):
+            groups.setdefault(form, []).append((lemma, POS, morph, count))
 
-        counts = {token_id: count for token_id, count in rows}
         for token in token_list:
-            token.similar = counts.get(token.id, 0)
+            fields = (token.lemma, token.POS, token.morph)
+            if all(field is None for field in fields):  # NULL never equals anything, not even itself
+                continue
+            total = sum(
+                count for lemma, POS, morph, count in groups.get(token.form, ())
+                if (lemma is not None and lemma == token.lemma)
+                or (POS is not None and POS == token.POS)
+                or (morph is not None and morph == token.morph)
+            )
+            token.similar = total - 1  # the token itself matches too
 
     @staticmethod
     def get_like(filter_id, form, group_by, type_like="lemma", allowed_list=False):
