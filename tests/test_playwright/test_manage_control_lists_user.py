@@ -178,7 +178,7 @@ class TestNotAdmin(Helpers):
         self.page.reload()
         self.go_to_control_list_curation("Wauchier")
 
-        self.page.get_by_role("link", name="Ignore values").click()
+        self.page.get_by_role("link", name="Advanced settings").click()
         self.page.locator("[name='punct']").click()
         self.page.locator("#submit").click()
         self.page.wait_for_load_state("networkidle")

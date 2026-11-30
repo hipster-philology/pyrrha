@@ -58,7 +58,7 @@ class TestUpdateControlList(Helpers):
             "Propose changes",
             "Wauchier",
             "Rename",
-            "Ignore values",
+            "Advanced settings",
         ])
 
         self.page.get_by_role("link", name="Make public", exact=False).click()
@@ -146,7 +146,7 @@ class TestUpdateControlList(Helpers):
             "Propose changes",
             "Rename",
             "Wauchier",
-            "Ignore values",
+            "Advanced settings",
         ])
 
         self.page.get_by_role("link", name="Propose changes", exact=False).click()

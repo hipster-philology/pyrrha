@@ -442,7 +442,7 @@ class TestCorpusRegistration(Helpers):
         self.submit_and_wait()
 
         self.go_to_control_list_curation("Wauchier")
-        self.page.get_by_role("link", name="Ignore values").click()
+        self.page.get_by_role("link", name="Advanced settings").click()
         self.page.wait_for_load_state("networkidle")
 
         assert self.page.locator("[name='punct']").is_checked()
