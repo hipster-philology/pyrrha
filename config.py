@@ -105,7 +105,6 @@ class DevelopmentConfig(Config):
     ASSETS_DEBUG = True
     SQLALCHEMY_DATABASE_URI = os.environ.get('DEV_DATABASE_URL') or \
         "postgresql+psycopg://user:pwd@localhost:5432/data-dev"
-    print('THIS APP IS IN DEBUG MODE. YOU SHOULD NOT SEE THIS IN PRODUCTION.')
 
     # Email
     MAIL_SERVER = os.environ.get('MAIL_SERVER') or 'smtp.mailgun.org'
@@ -124,12 +123,15 @@ class DevelopmentConfig(Config):
 
     BABEL_TRANSLATION_DIRECTORIES = os.path.join(os.path.dirname(__file__), "translations")
 
+    @staticmethod
+    def init_app(app):
+        print('THIS APP IS IN DEBUG MODE. YOU SHOULD NOT SEE THIS IN PRODUCTION.')
+
 
 class BaseTestConfig(Config):
     """Test configuration base class."""
     DEBUG = True
     ASSETS_DEBUG = True
-    print('THIS APP IS IN DEBUG MODE. YOU SHOULD NOT SEE THIS IN PRODUCTION.')
 
     # Disable CSRF for login purpose
     WTF_CSRF_ENABLED = False
@@ -165,6 +167,10 @@ class BaseTestConfig(Config):
 }"""
         )
     ]
+
+    @staticmethod
+    def init_app(app):
+        print('THIS APP IS IN DEBUG MODE. YOU SHOULD NOT SEE THIS IN PRODUCTION.')
 
 
 class SQLiteTestConfig(BaseTestConfig):
