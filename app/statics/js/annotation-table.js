@@ -802,6 +802,10 @@
             @tab-row-next="onSubTabNext" @tab-row-prev="$emit('tab-row-prev')"
           />
           <template v-else>
+            <button v-if="canSplit" class="sub-split-btn" type="button" tabindex="-1"
+                    title="Split this token into sub-tokens (e.g. de+le)" @click="startSplit">
+              <span aria-hidden="true">+</span> sub-token
+            </button>
             <AnnotationField v-if="hasLemma"
             ref="refLemma" label="Lemma" field-key="lemma"
             v-model="state.lemma" :saved-value="saved.lemma"
@@ -850,8 +854,7 @@
           <button class="save-btn" @click="save" :disabled="state.saving" tabindex="-1">
             {{ state.saving ? '…' : 'Save' }}
           </button>
-          <button v-if="canSplit && !state.split" class="sub-split-btn" type="button" tabindex="-1"
-                  title="Split into sub-tokens (e.g. de+le)" @click="startSplit">⑂</button>
+
           <span v-if="state.saveStatus === 'ok'" class="save-status save-ok" title="Saved">✓</span>
           <span v-if="state.saveStatus === 'unchanged'" class="save-status save-unchanged" title="Nothing changed">=</span>
           <span v-if="state.saveStatus === 'info'" class="save-status save-info">{{ state.saveMessage }}</span>
