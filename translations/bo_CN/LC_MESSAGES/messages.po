@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-04 10:53+0200\n"
+"POT-Creation-Date: 2026-11-30 11:25+0100\n"
 "PO-Revision-Date: 2022-06-30 14:23+0000\n"
 "Last-Translator: Tashi Dhondup <dhonduptiger658@gmail.com>, 2022\n"
 "Language: bo_CN\n"
@@ -20,7 +20,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: app/account/forms.py:20 app/account/forms.py:36 app/account/forms.py:59
 #: app/account/forms.py:70 app/admin/forms.py:60
@@ -320,7 +320,7 @@ msgstr ""
 msgid "Rename"
 msgstr "མིང་གསར་བརྗེ།"
 
-#: app/control_lists/views.py:43 app/control_lists/views.py:299
+#: app/control_lists/views.py:43 app/control_lists/views.py:307
 msgid "You are not an owner of the list."
 msgstr ""
 
@@ -328,98 +328,103 @@ msgstr ""
 msgid "No lemma were passed."
 msgstr ""
 
-#: app/control_lists/views.py:93
+#: app/control_lists/views.py:94 app/control_lists/views.py:96
 msgid "Data saved"
 msgstr ""
 
-#: app/control_lists/views.py:101
+#: app/control_lists/views.py:95
+#, python-format
+msgid "%(count)s already existing lemma(s) skipped"
+msgstr ""
+
+#: app/control_lists/views.py:104
 msgid ""
 "One of the lemma you submitted already exist. Remove this lemma and "
 "resubmit."
 msgstr ""
 
-#: app/control_lists/views.py:103
+#: app/control_lists/views.py:106
 msgid "Database error. Contact the administrator."
 msgstr ""
 
-#: app/control_lists/views.py:106
+#: app/control_lists/views.py:109
 msgid "Unknown Error"
 msgstr ""
 
-#: app/control_lists/views.py:137
+#: app/control_lists/views.py:140
 msgid "The category you selected is wrong petit coquin !"
 msgstr ""
 
-#: app/control_lists/views.py:189
+#: app/control_lists/views.py:192
 msgid "Control List Updated"
 msgstr ""
 
-#: app/control_lists/views.py:191
+#: app/control_lists/views.py:194
 #, python-format
 msgid "A Pyrrha error occurred: %(error)s"
 msgstr ""
 
-#: app/control_lists/views.py:193
+#: app/control_lists/views.py:196
 msgid "An unknown error occurred"
 msgstr ""
 
-#: app/control_lists/views.py:197 app/templates/main/corpus_new.html:307
+#: app/control_lists/views.py:200 app/templates/main/corpus_new.html:307
 msgid "This should be formatted as a list of lemma separated by new line"
 msgstr ""
 "འདི་ནི་ངེས་པར་དུ་ཐིག་ཕྲེང་གསར་པ་རེས་བར་ཕྱེས་པའི་lemma "
 "ཡི་ཐོ་གཞུང་ཞིག་གི་རྣམ་པ་རུ་ཡོད་དགོས།"
 
-#: app/control_lists/views.py:200
+#: app/control_lists/views.py:203
 msgid "This should be formatted as a list of POS separated by comma and no space"
 msgstr ""
 
-#: app/control_lists/views.py:203
+#: app/control_lists/views.py:206
 msgid ""
 "The TSV should at least have the header : label and could have a readable"
 " column for human"
 msgstr ""
 
-#: app/control_lists/views.py:262
+#: app/control_lists/views.py:270
 msgid "The email has been sent to the control list administrators."
 msgstr ""
 
-#: app/control_lists/views.py:282
+#: app/control_lists/views.py:290
 msgid "The name of the list has been updated."
 msgstr ""
 
-#: app/control_lists/views.py:284
+#: app/control_lists/views.py:292
 msgid "There was an error when we tried to rename your control list."
 msgstr ""
 
-#: app/control_lists/views.py:302
+#: app/control_lists/views.py:310
 msgid "This list is already public or submitted."
 msgstr ""
 
-#: app/control_lists/views.py:325
+#: app/control_lists/views.py:333
 msgid "The email has been sent to the administrators."
 msgstr ""
 
-#: app/control_lists/views.py:329
+#: app/control_lists/views.py:337
 msgid "There was an error during the messaging step"
 msgstr ""
 
-#: app/control_lists/views.py:341
+#: app/control_lists/views.py:349
 msgid "You do not have the rights for this action."
 msgstr ""
 
-#: app/control_lists/views.py:343
+#: app/control_lists/views.py:351
 msgid "This list is already public."
 msgstr ""
 
-#: app/control_lists/views.py:349
+#: app/control_lists/views.py:357
 msgid "This list is now public."
 msgstr ""
 
-#: app/control_lists/views.py:352
+#: app/control_lists/views.py:360
 msgid "There was an error during the update."
 msgstr ""
 
-#: app/control_lists/views.py:401
+#: app/control_lists/views.py:410
 msgid "The filters have been updated."
 msgstr ""
 
@@ -471,50 +476,50 @@ msgstr ""
 msgid "You did not input any text."
 msgstr ""
 
-#: app/main/views/corpus.py:430
+#: app/main/views/corpus.py:435
 msgid "No bookmark found for this corpus on your account"
 msgstr ""
 
-#: app/main/views/corpus.py:446
+#: app/main/views/corpus.py:451
 msgid "The corpus has been removed"
 msgstr ""
 
-#: app/main/views/corpus.py:449
+#: app/main/views/corpus.py:454
 msgid "The corpus name you entered is not the one expected."
 msgstr ""
 
-#: app/main/views/corpus.py:505
+#: app/main/views/corpus.py:510
 #, python-format
 msgid "The control list has been switched to %(name)s"
 msgstr ""
 
-#: app/main/views/corpus.py:512
+#: app/main/views/corpus.py:517
 msgid "An unknown error occurred, the control list has not been switched"
 msgstr ""
 
-#: app/main/views/corpus.py:647
+#: app/main/views/corpus.py:655
 #, python-format
 msgid "Failed to update preferences: %(error)s"
 msgstr ""
 
-#: app/main/views/corpus.py:652
+#: app/main/views/corpus.py:660
 msgid "Updated preferences"
 msgstr ""
 
-#: app/main/views/corpus.py:692
+#: app/main/views/corpus.py:701
 msgid "New value saved."
 msgstr ""
 
-#: app/main/views/corpus.py:696
+#: app/main/views/corpus.py:705
 msgid "Unable to add to custom dictionary"
 msgstr ""
 
-#: app/main/views/corpus.py:717
+#: app/main/views/corpus.py:726
 #, python-format
 msgid "Failed to update dictionary: %(error)s"
 msgstr ""
 
-#: app/main/views/corpus.py:722
+#: app/main/views/corpus.py:731
 msgid "Updated custom dictionary"
 msgstr ""
 
@@ -527,15 +532,19 @@ msgstr ""
 msgid "Pending corpus '%(name)s' deleted."
 msgstr ""
 
-#: app/main/views/tokens.py:735 app/main/views/tokens.py:789
+#: app/main/views/tokens.py:347
+msgid "One of the values is too long to be saved."
+msgstr ""
+
+#: app/main/views/tokens.py:762 app/main/views/tokens.py:816
 msgid "The form has been updated."
 msgstr ""
 
-#: app/main/views/tokens.py:761
+#: app/main/views/tokens.py:788
 msgid "The form has been deleted."
 msgstr ""
 
-#: app/main/views/tokens.py:763
+#: app/main/views/tokens.py:790
 msgid "The form was not matched"
 msgstr ""
 
@@ -543,11 +552,11 @@ msgstr ""
 msgid "You have not admin access to this corpus."
 msgstr ""
 
-#: app/models/corpus.py:1439
+#: app/models/corpus.py:1505
 msgid "No value where changed"
 msgstr ""
 
-#: app/models/corpus.py:1444
+#: app/models/corpus.py:1510
 #, python-format
 msgid "Invalid value in %(columns)s"
 msgstr ""
@@ -936,7 +945,7 @@ msgid "Allowed %(type)s"
 msgstr ""
 
 #: app/templates/control_lists/edit.html:19
-#: app/templates/control_lists/ignore_filter.html:66
+#: app/templates/control_lists/ignore_filter.html:75
 #: app/templates/control_lists/information_edit.html:36
 #: app/templates/main/control_list_switch.html:29
 #: app/templates/main/corpus_custom_dictionary.html:56
@@ -1013,6 +1022,19 @@ msgid ""
 "annotated as words."
 msgstr ""
 
+#: app/templates/control_lists/ignore_filter.html:67
+#: app/templates/control_lists/information_read.html:25
+msgid "Sub-element separator"
+msgstr ""
+
+#: app/templates/control_lists/ignore_filter.html:71
+msgid ""
+"Leave empty to disable. When set (e.g. <code>+</code>), a lemma, POS or "
+"morph such as <code>de+le</code> is valid if each of its parts is in the "
+"control list, and the annotation table lets you edit each part as a sub-"
+"token."
+msgstr ""
+
 #: app/templates/control_lists/information_edit.html:7
 #, python-format
 msgid "Edit information about %(name)s"
@@ -1065,7 +1087,7 @@ msgid "Manage Lists"
 msgstr "དོ་དམ་ཐོ་གཞུང་།"
 
 #: app/templates/control_lists/macros.html:13
-#: app/templates/macros/tokens_macros.html:514
+#: app/templates/macros/tokens_macros.html:512
 #: app/templates/main/corpus_custom_dictionary.html:13
 #: app/templates/main/corpus_info.html:129
 #: app/templates/main/tokens_similar_to_token.html:21
@@ -1076,7 +1098,7 @@ msgstr "མ་ཚིག"
 
 #: app/templates/control_lists/macros.html:14
 #: app/templates/macros/nav_macros.html:271
-#: app/templates/macros/tokens_macros.html:517
+#: app/templates/macros/tokens_macros.html:515
 #: app/templates/main/corpus_custom_dictionary.html:43
 #: app/templates/main/corpus_info.html:155
 #: app/templates/main/tokens_similar_to_token.html:24
@@ -1232,7 +1254,8 @@ msgstr "འདུས་མེད་པའི་འགེངས་ཤོག་འ
 msgid "Remove"
 msgstr ""
 
-#: app/templates/control_lists/read_lemma.html:131
+#: app/templates/control_lists/read_lemma.html:134
+#: app/templates/control_lists/read_lemma.html:135
 msgid "Error while removing the value"
 msgstr ""
 
@@ -1497,7 +1520,7 @@ msgid "Edit values in the control list"
 msgstr ""
 
 #: app/templates/macros/nav_macros.html:218
-#: app/templates/macros/tokens_macros.html:455
+#: app/templates/macros/tokens_macros.html:453
 msgid "Edit"
 msgstr "རྩོམ་སྒྲིག"
 
@@ -1653,7 +1676,7 @@ msgid "Id"
 msgstr "ID"
 
 #: app/templates/macros/tokens_macros.html:34
-#: app/templates/macros/tokens_macros.html:512
+#: app/templates/macros/tokens_macros.html:510
 #: app/templates/main/tokens_add_row.html:14
 #: app/templates/main/tokens_del_row.html:14
 #: app/templates/main/tokens_edit_form.html:14
@@ -1663,8 +1686,8 @@ msgid "Form"
 msgstr "འགེངས་ཤོག"
 
 #: app/templates/macros/tokens_macros.html:49
-#: app/templates/macros/tokens_macros.html:456
-#: app/templates/macros/tokens_macros.html:522
+#: app/templates/macros/tokens_macros.html:454
+#: app/templates/macros/tokens_macros.html:520
 #: app/templates/main/tokens_add_row.html:15
 #: app/templates/main/tokens_del_row.html:15
 #: app/templates/main/tokens_edit_form.html:15
@@ -1674,7 +1697,7 @@ msgid "Context"
 msgstr "སྐབས་བསྟུན།"
 
 #: app/templates/macros/tokens_macros.html:50
-#: app/templates/macros/tokens_macros.html:469
+#: app/templates/macros/tokens_macros.html:467
 #, fuzzy
 msgid "Similar"
 msgstr "tokens འདྲ་མཚུངས་ཁག"
@@ -1702,47 +1725,47 @@ msgstr ""
 msgid "Set as bookmark"
 msgstr "དཔེ་རྟགས་ཡོད་ས་དེར་འགྲོ།"
 
-#: app/templates/macros/tokens_macros.html:380
+#: app/templates/macros/tokens_macros.html:378
 msgid "Add <code>$val$</code> to custom dictionary of <em>$key$</em>"
 msgstr ""
 
-#: app/templates/macros/tokens_macros.html:454
+#: app/templates/macros/tokens_macros.html:452
 #: app/templates/main/tokens_edit_history.html:11
 #: app/templates/main/tokens_similar_to_record.html:19
 msgid "User"
 msgstr "སྤྱོད་མཁན།"
 
-#: app/templates/macros/tokens_macros.html:458
+#: app/templates/macros/tokens_macros.html:456
 #: app/templates/main/tokens_similar_to_record.html:30
 msgid "Old Lemma"
 msgstr "མ་ཚིག་རྙིང་བ།"
 
-#: app/templates/macros/tokens_macros.html:459
+#: app/templates/macros/tokens_macros.html:457
 #: app/templates/main/tokens_similar_to_record.html:31
 msgid "Corr Lemma"
 msgstr "Corr མ་ཚིག"
 
-#: app/templates/macros/tokens_macros.html:462
+#: app/templates/macros/tokens_macros.html:460
 #: app/templates/main/tokens_similar_to_record.html:34
 msgid "Previous POS"
 msgstr "སྔ་མའི་ POS"
 
-#: app/templates/macros/tokens_macros.html:463
+#: app/templates/macros/tokens_macros.html:461
 #: app/templates/main/tokens_similar_to_record.html:35
 msgid "Actual POS"
 msgstr "དངོས་ཡོད་ཀྱི་ POS"
 
-#: app/templates/macros/tokens_macros.html:466
+#: app/templates/macros/tokens_macros.html:464
 #: app/templates/main/tokens_similar_to_record.html:38
 msgid "Previous Morph"
 msgstr "སྔ་མའི་ཚིག་གི་གྲུབ་ཆ།"
 
-#: app/templates/macros/tokens_macros.html:467
+#: app/templates/macros/tokens_macros.html:465
 #: app/templates/main/tokens_similar_to_record.html:39
 msgid "Actual Morph"
 msgstr "དངོས་ཡོད་ཀྱི་ཚིག་གི་གྲུབ་ཆ།"
 
-#: app/templates/macros/tokens_macros.html:520
+#: app/templates/macros/tokens_macros.html:518
 #: app/templates/main/corpus_custom_dictionary.html:27
 #: app/templates/main/tokens_similar_to_token.html:27
 #: app/templates/main/tokens_similar_to_token.html:37
