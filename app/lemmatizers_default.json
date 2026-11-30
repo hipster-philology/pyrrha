@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Latin",
+    "uri": "https://tal.chartes.psl.eu/deucalion/api/lasla/",
+    "provider": "PSL-École Nationale des Chartes & Huma-Num",
+    "ui": "https://tal.chartes.psl.eu/deucalion/latin",
+    "apa": "Thibault Clérice. (2020). Deucalion Latin Lemmatizer (0.1.1). Zenodo. https://doi.org/10.5281/zenodo.3660914",
+    "bibtex": "@software{thibault_clerice_2020_3660914,\n  author       = {Thibault Clérice},\n  title        = {Deucalion Latin Lemmatizer},\n  month        = feb,\n  year         = 2020,\n  publisher    = {Zenodo},\n  version      = {0.1.1},\n  doi          = {10.5281/zenodo.3660914},\n  url          = {https://doi.org/10.5281/zenodo.3660914}\n}"
+  },
+  {
+    "title": "Old French",
+    "uri": "https://tal.chartes.psl.eu/deucalion/api/fro-1/",
+    "provider": "PSL-École Nationale des Chartes & Huma-Num",
+    "ui": "https://dh.chartes.psl.eu/deucalion/fro",
+    "apa": "Camps, J. B., Clérice, T., Duval, F., Kanaoka, N., & Pinche, A. (2021). Corpus and Models for Lemmatisation and POS-tagging of Old French. arXiv preprint arXiv:2109.11442.",
+    "bibtex": "@article{camps2021corpus,\n  title={Corpus and Models for Lemmatisation and POS-tagging of Old French},\n  author={Camps, Jean-Baptiste and Cl{'e}rice, Thibault and Duval, Fr{'e}d{'e}ric and Kanaoka, Naomi and Pinche, Ariane and others},\n  journal={arXiv preprint arXiv:2109.11442},\n  year={2021}\n}"
+  }
+]

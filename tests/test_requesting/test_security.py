@@ -109,11 +109,20 @@ class TestProductionConfig(TestBase):
         from unittest import mock
         from config import ProductionConfig, SECRET_KEY_PLACEHOLDER
         app = mock.Mock()
-        app.config = {"SECRET_KEY": SECRET_KEY_PLACEHOLDER, "ADMIN_PASSWORD": "x"}
+        db = "sqlite://"
+        app.config = {"SECRET_KEY": SECRET_KEY_PLACEHOLDER, "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": db}
         with self.assertRaises(RuntimeError):
             ProductionConfig.init_app(app)
-        app.config = {"SECRET_KEY": "a-real-secret", "ADMIN_PASSWORD": "x"}
+        app.config = {"SECRET_KEY": "a-real-secret", "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": db}
         ProductionConfig.init_app(app)
+
+    def test_prod_requires_database_url(self):
+        from unittest import mock
+        from config import ProductionConfig
+        app = mock.Mock()
+        app.config = {"SECRET_KEY": "a-real-secret", "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": None}
+        with self.assertRaises(RuntimeError):
+            ProductionConfig.init_app(app)
 
     def test_prod_cookie_flags(self):
         from config import ProductionConfig

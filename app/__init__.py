@@ -1,7 +1,8 @@
 import hashlib
 import os
 import logging
-from flask import Flask, g, url_for
+from flask import Flask, g, url_for, send_from_directory, abort
+from jinja2 import ChoiceLoader, FileSystemLoader
 
 from flask_compress import Compress
 from flask_login import LoginManager
@@ -49,6 +50,37 @@ def _build_static_hashes(static_folder):
     return hashes
 
 
+def _setup_custom_dir(app):
+    """ Instance-specific templates and static files, outside of the code base.
+
+    ``<CUSTOM_DIR>/templates`` takes precedence over the built-in templates and
+    ``<CUSTOM_DIR>/static`` is served at ``/custom-static/``. ``custom.css`` is
+    linked from every page when present.
+    """
+    custom_dir = app.config.get("CUSTOM_DIR")
+    templates = os.path.join(custom_dir, "templates") if custom_dir else None
+    static = os.path.join(custom_dir, "static") if custom_dir else None
+
+    if templates and os.path.isdir(templates):
+        app.jinja_loader = ChoiceLoader([FileSystemLoader(templates), app.jinja_loader])
+
+    has_static = bool(static and os.path.isdir(static))
+
+    @app.route("/custom-static/<path:filename>", endpoint="custom_static")
+    def custom_static(filename):
+        if not has_static:
+            abort(404)
+        return send_from_directory(static, filename)
+
+    @app.context_processor
+    def _inject_custom_css():
+        css = os.path.join(static, "custom.css") if has_static else None
+        if css and os.path.isfile(css):
+            return dict(custom_css_url=url_for("custom_static", filename="custom.css",
+                                               v=int(os.path.getmtime(css))))
+        return dict(custom_css_url=None)
+
+
 def create_app(config_name="dev"):
     """ Create the application """
     from config import config
@@ -89,6 +121,8 @@ def create_app(config_name="dev"):
     babel.init_app(app, locale_selector=get_locale)
 
 
+
+    _setup_custom_dir(app)
 
     # Register Jinja template functions
     from .main import main as main_blueprint

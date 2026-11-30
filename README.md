@@ -58,6 +58,17 @@ pip install -r requirements.txt
 python manage.py --config dev db-create
 ```
 
+## Deploying
+
+Pyrrha does not ship any instance-specific deployment settings: keep them outside of the checkout so that `git pull --ff-only` never conflicts.
+
+- WSGI entry point: `wsgi.py` (`gunicorn wsgi:app`). The config name defaults to `prod`; override it with `PYRRHA_CONFIG`.
+- Secrets and mail settings come from environment variables (`SECRET_KEY`, `PROD_DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USE_SSL`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`).
+- Lemmatizer services are read from, in order: `$PYRRHA_LEMMATIZERS_FILE`, `instance/lemmatizers.json` (git-ignored), then the bundled `app/lemmatizers_default.json`. The file is a JSON list of objects with the fields `title`, `uri`, `provider`, `bibtex`, `apa` and optionally `ui`.
+- Instance-specific branding: `$PYRRHA_CUSTOM_DIR` (default `instance/custom`) may contain `templates/` (overrides any built-in template) and `static/` (served at `/custom-static/`; `custom.css` is linked on every page).
+- Logs: set `LOG_FILE` / `LOG_LEVEL`.
+- On each upgrade: `pip install -r requirements.txt`, `python manage.py --config prod db-upgrade`, `python manage.py translate compile`, then restart the service.
+
 ## Run
 
 ```bash

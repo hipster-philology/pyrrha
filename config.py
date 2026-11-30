@@ -1,5 +1,5 @@
 import os
-from app.lemmatizers import LemmatizerService
+from app.lemmatizers import LemmatizerService, default_lemmatizers
 from typing import List
 from sqlalchemy.pool import NullPool
 
@@ -23,9 +23,9 @@ class Config:
 
     # Email
     MAIL_SERVER = os.environ.get('MAIL_SERVER')
-    MAIL_PORT = 587
-    MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS') or True
-    MAIL_USE_SSL = os.environ.get('MAIL_USE_SSL') or False
+    MAIL_PORT = int(os.environ.get('MAIL_PORT', 587))
+    MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() in ('1', 'true', 'yes', 'on')
+    MAIL_USE_SSL = os.environ.get('MAIL_USE_SSL', 'false').lower() in ('1', 'true', 'yes', 'on')
     MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
@@ -57,8 +57,13 @@ class Config:
     CORPUS_UPLOAD_CHUNK_SIZE = int(os.environ.get("CORPUS_UPLOAD_CHUNK_SIZE", 2000))
     PENDING_CORPUS_MAX_AGE_HOURS = int(os.environ.get("PENDING_CORPUS_MAX_AGE_HOURS", 24))
 
+    # Instance-specific overrides, kept out of git: templates/ (override any template),
+    # static/ (served at /custom-static/, custom.css is loaded on every page)
+    CUSTOM_DIR = os.environ.get('PYRRHA_CUSTOM_DIR') or os.path.join(basedir, 'instance', 'custom')
+
     # Lemmatizer (until Deucalion client)
-    LEMMATIZERS: List[LemmatizerService] = []
+    # Overridable without touching git: $PYRRHA_LEMMATIZERS_FILE or instance/lemmatizers.json
+    LEMMATIZERS: List[LemmatizerService] = default_lemmatizers(basedir)
 
     # Change automatically the Postgresql instance language if not english
     FORCE_PSQL_EN_LOCALE = True
@@ -77,8 +82,13 @@ class ProductionConfig(Config):
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = "Lax"
 
+    # e.g. postgresql+psycopg://user:password@localhost:5432/pyrrha
+    SQLALCHEMY_DATABASE_URI = os.environ.get("PROD_DATABASE_URL")
+
     @staticmethod
     def init_app(app):
+        if not app.config.get("SQLALCHEMY_DATABASE_URI"):
+            raise RuntimeError("PROD_DATABASE_URL environment variable must be set in production.")
         if app.config.get("SECRET_KEY") in (None, "", SECRET_KEY_PLACEHOLDER):
             raise RuntimeError(
                 "SECRET_KEY environment variable must be set to a random secret in production."
@@ -111,41 +121,6 @@ class DevelopmentConfig(Config):
     EMAIL_SUBJECT_PREFIX = '[{}]'.format(Config.APP_NAME)
     SEND_MAIL_STATUS = os.environ.get('SEND_MAIL_STATUS', False)
     EMAIL_SENDER = '{app_name} Admin <{email}>'.format(app_name=Config.APP_NAME, email=MAIL_USERNAME)
-
-    LEMMATIZERS = [        LemmatizerService(
-            title="Latin",
-            uri="https://tal.chartes.psl.eu/deucalion/api/lasla/",
-            provider="PSL-École Nationale des Chartes & Huma-Num",
-            ui="https://tal.chartes.psl.eu/deucalion/latin",
-            apa="Thibault Clérice. (2020). Deucalion Latin Lemmatizer (0.1.1). "
-            "Zenodo. https://doi.org/10.5281/zenodo.3660914",
-            bibtex="""@software{thibault_clerice_2020_3660914,
-  author       = {Thibault Clérice},
-  title        = {Deucalion Latin Lemmatizer},
-  month        = feb,
-  year         = 2020,
-  publisher    = {Zenodo},
-  version      = {0.1.1},
-  doi          = {10.5281/zenodo.3660914},
-  url          = {https://doi.org/10.5281/zenodo.3660914}
-}"""
-        ),
-        LemmatizerService(
-            title="Old French",
-            uri="https://tal.chartes.psl.eu/deucalion/api/fro-1/",
-            provider="PSL-École Nationale des Chartes & Huma-Num",
-            ui="https://dh.chartes.psl.eu/deucalion/fro",
-            apa="Camps, J. B., Clérice, T., Duval, F., Kanaoka, N., & Pinche, A. (2021). Corpus and Models "
-            "for Lemmatisation and POS-tagging of Old French. arXiv preprint arXiv:2109.11442.",
-            bibtex="""@article{camps2021corpus,
-  title={Corpus and Models for Lemmatisation and POS-tagging of Old French},
-  author={Camps, Jean-Baptiste and Cl{\'e}rice, Thibault and Duval, Fr{\'e}d{\'e}ric and Kanaoka, Naomi and Pinche, Ariane and others},
-  journal={arXiv preprint arXiv:2109.11442},
-  year={2021}
-}"""
-        ),
-
-    ]
 
     BABEL_TRANSLATION_DIRECTORIES = os.path.join(os.path.dirname(__file__), "translations")
 
