@@ -804,13 +804,15 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 .sub-add-btn:hover { background: var(--at-surface); border-color: var(--at-crimson); }
 .sub-hint { font-size: 11px; color: #92400e; background: #fff7ed; border-radius: 3px; padding: 1px 6px; }
 
-/* Entry point on a plain token */
+/* Entry point on a plain token: a labelled pill on the label row, whatever columns are shown */
+.at-cell--anno { position: relative; }
 .sub-split-btn {
-  width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 13px;
-  color: var(--at-text-muted); background: none; cursor: pointer;
-  border: 1px solid transparent; border-radius: 4px;
+  position: absolute; top: 3px; right: 8px; z-index: 2;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.02em; line-height: 1.4;
+  color: var(--at-text-secondary); background: var(--at-surface); cursor: pointer;
+  border: 1px dashed var(--at-border-strong); border-radius: 4px; padding: 0 7px;
 }
-.sub-split-btn:hover { color: var(--at-crimson); background: var(--at-surface); border-color: var(--at-border-strong); }
+.sub-split-btn:hover { color: var(--at-crimson); border-color: var(--at-crimson); }
 
 /* NoSpaceAfter marker next to the form */
 .at-nsa { margin-left: 3px; color: var(--at-text-muted); font-size: 12px; }

@@ -2,7 +2,7 @@
 import pytest
 
 from app import db
-from app.models import ControlLists, WordToken
+from app.models import Column, ControlLists, WordToken
 from tests.test_playwright.base import TokenCorrectHelpers
 
 
@@ -77,6 +77,25 @@ class TestSubTokens(TokenCorrectHelpers):
         assert row.locator(".sub-card").count() == 0
         assert row2.locator(".sub-split-btn").count() == 0
         assert row.locator("[data-field='lemma'] input").input_value() == "de+le"
+
+    def test_available_with_only_morph_shown(self):
+        corpus = self.addCorpus(with_token=True, tokens_up_to=5)
+        db.session.get(ControlLists, corpus.control_lists_id).sub_separator = "+"
+        for column in Column.query.filter_by(corpus_id=corpus.id):
+            column.hidden = column.heading in ("Lemma", "POS", "Similar")
+        db.session.get(WordToken, 1).morph = "None+Gend=Masc"
+        db.session.commit()
+        self.page.goto(self.url_for("main.tokens_correct", corpus_id=corpus.id))
+        self.page.wait_for_load_state("networkidle")
+        self.page.locator(".at-loading").wait_for(state="hidden", timeout=10000)
+        assert self.page.locator("#token_1_row .sub-card").count() == 2
+        button = self.page.locator("#token_2_row .sub-split-btn")
+        assert button.is_visible()
+        button.click()
+        cards = self.page.locator("#token_2_row .sub-card")
+        assert cards.count() == 2
+        assert cards.nth(0).locator("[data-field='morph'] input").count() == 1
+        assert cards.nth(0).locator("[data-field='lemma']").count() == 0
 
     def test_invalid_part_is_flagged_alone(self):
         corpus = self.addCorpus(with_token=True, with_allowed_lemma=True, tokens_up_to=24)
