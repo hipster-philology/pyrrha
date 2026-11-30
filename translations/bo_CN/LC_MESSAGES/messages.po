@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 11:36+0100\n"
+"POT-Creation-Date: 2026-11-30 12:07+0100\n"
 "PO-Revision-Date: 2022-06-30 14:23+0000\n"
 "Last-Translator: Tashi Dhondup <dhonduptiger658@gmail.com>, 2022\n"
 "Language: bo_CN\n"
@@ -424,7 +424,7 @@ msgstr ""
 msgid "There was an error during the update."
 msgstr ""
 
-#: app/control_lists/views.py:410
+#: app/control_lists/views.py:411
 msgid "The filters have been updated."
 msgstr ""
 
@@ -532,19 +532,19 @@ msgstr ""
 msgid "Pending corpus '%(name)s' deleted."
 msgstr ""
 
-#: app/main/views/tokens.py:347
+#: app/main/views/tokens.py:350
 msgid "One of the values is too long to be saved."
 msgstr ""
 
-#: app/main/views/tokens.py:762 app/main/views/tokens.py:816
+#: app/main/views/tokens.py:765 app/main/views/tokens.py:819
 msgid "The form has been updated."
 msgstr ""
 
-#: app/main/views/tokens.py:788
+#: app/main/views/tokens.py:791
 msgid "The form has been deleted."
 msgstr ""
 
-#: app/main/views/tokens.py:790
+#: app/main/views/tokens.py:793
 msgid "The form was not matched"
 msgstr ""
 
@@ -552,11 +552,11 @@ msgstr ""
 msgid "You have not admin access to this corpus."
 msgstr ""
 
-#: app/models/corpus.py:1505
+#: app/models/corpus.py:1511
 msgid "No value where changed"
 msgstr ""
 
-#: app/models/corpus.py:1510
+#: app/models/corpus.py:1516
 #, python-format
 msgid "Invalid value in %(columns)s"
 msgstr ""
@@ -945,7 +945,7 @@ msgid "Allowed %(type)s"
 msgstr ""
 
 #: app/templates/control_lists/edit.html:19
-#: app/templates/control_lists/ignore_filter.html:75
+#: app/templates/control_lists/ignore_filter.html:86
 #: app/templates/control_lists/information_edit.html:36
 #: app/templates/main/control_list_switch.html:29
 #: app/templates/main/corpus_custom_dictionary.html:56
@@ -1024,17 +1024,54 @@ msgid ""
 msgstr ""
 
 #: app/templates/control_lists/ignore_filter.html:67
-#: app/templates/control_lists/information_read.html:25
-msgid "Sub-element separator"
+msgid "Sub-element separators"
 msgstr ""
 
-#: app/templates/control_lists/ignore_filter.html:71
+#: app/templates/control_lists/ignore_filter.html:69
 msgid ""
-"Leave empty to disable. When set (e.g. <code>+</code>), a lemma, POS or "
-"morph such as <code>de+le</code> is valid if each of its parts is in the "
-"control list, and the annotation table lets you edit each part as a sub-"
-"token."
+"A lemma, POS or morph such as <code>de+le</code> (for the token "
+"<em>du</em>) is read as several sub-tokens: it is valid if each of its "
+"parts is in the control list, and the annotation table lets you edit each"
+" part. Parts are aligned across columns: the first lemma, POS and morph "
+"describe the first sub-token. A value that is itself in the control list,"
+" or made only of punctuation or digits, is never split. Leave a column "
+"empty to never split it."
 msgstr ""
+
+#: app/templates/control_lists/ignore_filter.html:73
+#: app/templates/control_lists/information_read.html:25
+#: app/templates/control_lists/macros.html:13
+#: app/templates/macros/tokens_macros.html:512
+#: app/templates/main/corpus_custom_dictionary.html:13
+#: app/templates/main/corpus_info.html:129
+#: app/templates/main/tokens_similar_to_token.html:21
+#: app/templates/main/tokens_similar_to_token.html:31
+#: app/templates/main/tokens_similar_to_token.html:50
+msgid "Lemma"
+msgstr "མ་ཚིག"
+
+#: app/templates/control_lists/ignore_filter.html:74
+#: app/templates/control_lists/information_read.html:25
+#: app/templates/control_lists/macros.html:14
+#: app/templates/macros/nav_macros.html:271
+#: app/templates/macros/tokens_macros.html:515
+#: app/templates/main/corpus_custom_dictionary.html:43
+#: app/templates/main/corpus_info.html:155
+#: app/templates/main/tokens_similar_to_token.html:24
+#: app/templates/main/tokens_similar_to_token.html:34
+#: app/templates/main/tokens_similar_to_token.html:51
+msgid "POS"
+msgstr "ཚིག་གཤིས།"
+
+#: app/templates/control_lists/ignore_filter.html:75
+#: app/templates/control_lists/information_read.html:25
+#: app/templates/macros/tokens_macros.html:518
+#: app/templates/main/corpus_custom_dictionary.html:27
+#: app/templates/main/tokens_similar_to_token.html:27
+#: app/templates/main/tokens_similar_to_token.html:37
+#: app/templates/main/tokens_similar_to_token.html:52
+msgid "Morph"
+msgstr "ཚིག་གི་གྲུབ་ཆ།"
 
 #: app/templates/control_lists/information_edit.html:7
 #, python-format
@@ -1083,30 +1120,13 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
+#: app/templates/control_lists/information_read.html:26
+msgid "Sub-element separator"
+msgstr ""
+
 #: app/templates/control_lists/macros.html:11
 msgid "Manage Lists"
 msgstr "དོ་དམ་ཐོ་གཞུང་།"
-
-#: app/templates/control_lists/macros.html:13
-#: app/templates/macros/tokens_macros.html:512
-#: app/templates/main/corpus_custom_dictionary.html:13
-#: app/templates/main/corpus_info.html:129
-#: app/templates/main/tokens_similar_to_token.html:21
-#: app/templates/main/tokens_similar_to_token.html:31
-#: app/templates/main/tokens_similar_to_token.html:50
-msgid "Lemma"
-msgstr "མ་ཚིག"
-
-#: app/templates/control_lists/macros.html:14
-#: app/templates/macros/nav_macros.html:271
-#: app/templates/macros/tokens_macros.html:515
-#: app/templates/main/corpus_custom_dictionary.html:43
-#: app/templates/main/corpus_info.html:155
-#: app/templates/main/tokens_similar_to_token.html:24
-#: app/templates/main/tokens_similar_to_token.html:34
-#: app/templates/main/tokens_similar_to_token.html:51
-msgid "POS"
-msgstr "ཚིག་གཤིས།"
 
 #: app/templates/control_lists/macros.html:15
 msgid "Morphologies"
@@ -1766,14 +1786,6 @@ msgstr "སྔ་མའི་ཚིག་གི་གྲུབ་ཆ།"
 #: app/templates/main/tokens_similar_to_record.html:39
 msgid "Actual Morph"
 msgstr "དངོས་ཡོད་ཀྱི་ཚིག་གི་གྲུབ་ཆ།"
-
-#: app/templates/macros/tokens_macros.html:518
-#: app/templates/main/corpus_custom_dictionary.html:27
-#: app/templates/main/tokens_similar_to_token.html:27
-#: app/templates/main/tokens_similar_to_token.html:37
-#: app/templates/main/tokens_similar_to_token.html:52
-msgid "Morph"
-msgstr "ཚིག་གི་གྲུབ་ཆ།"
 
 #: app/templates/macros/upload_text.html:4
 #: app/templates/macros/upload_text.html:8
@@ -2874,5 +2886,15 @@ msgstr "འདྲ་ཤས་ཆེ་བ་རྣམས་ནི།"
 #~ msgstr ""
 
 #~ msgid "Ignore values"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Leave empty to disable. When set "
+#~ "(e.g. <code>+</code>), a lemma, POS or"
+#~ " morph such as <code>de+le</code> is "
+#~ "valid if each of its parts is "
+#~ "in the control list, and the "
+#~ "annotation table lets you edit each "
+#~ "part as a sub-token."
 #~ msgstr ""
 

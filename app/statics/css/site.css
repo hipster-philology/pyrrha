@@ -804,6 +804,9 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 .sub-add-btn:hover { background: var(--at-surface); border-color: var(--at-crimson); }
 .sub-hint { font-size: 11px; color: #92400e; background: #fff7ed; border-radius: 3px; padding: 1px 6px; }
 
+/* Columns without separator (and gloss) under the sub-tokens: one field for the whole token */
+.sub-whole { display: flex; border-top: 1px solid var(--at-anno-border); padding-left: 30px; }
+
 /* Entry point on a plain token: a labelled pill on the label row, whatever columns are shown */
 .at-cell--anno { position: relative; }
 .sub-split-btn {

@@ -36,7 +36,11 @@ class TestSubSeparator(TestModels):
         for fixture in Fixtures:
             self.db.session.add(copy.deepcopy(fixture))
             self.db.session.flush()
-        self.db.session.get(ControlLists, 1).sub_separator = separator
+        self.set_separators(separator, separator, separator)
+
+    def set_separators(self, lemma, POS, morph):
+        cl = self.db.session.get(ControlLists, 1)
+        cl.sub_separator_lemma, cl.sub_separator_pos, cl.sub_separator_morph = lemma, POS, morph
         self.db.session.commit()
 
     def valid(self, lemma, POS, morph):
@@ -44,14 +48,68 @@ class TestSubSeparator(TestModels):
             lemma=lemma, POS=POS, morph=morph, form="du", corpus=self.db.session.get(Corpus, 1)
         )
 
+    def test_new_control_lists_start_with_defaults(self):
+        self.db.session.add(ControlLists(id=7, name="Fresh"))
+        self.db.session.commit()
+        cl = self.db.session.get(ControlLists, 7)
+        self.assertEqual(cl.sub_separators, {"lemma": "+", "POS": ".", "morph": "+"})
+
     def test_split_value(self):
         self.load_fixtures("+")
         cl = self.db.session.get(ControlLists, 1)
-        self.assertEqual(cl.split_value("de+le"), ["de", "le"])
-        self.assertEqual(cl.split_value(" de + le+ "), ["de", "le"])
-        self.assertEqual(cl.split_value("de"), ["de"])
-        cl.sub_separator = None
-        self.assertEqual(cl.split_value("de+le"), ["de+le"])
+        self.assertEqual(cl.split_value("de+le", "lemma"), ["de", "le"])
+        self.assertEqual(cl.split_value(" de + le+ ", "lemma"), ["de", "le"])
+        self.assertEqual(cl.split_value("de", "lemma"), ["de"])
+        self.set_separators(None, None, None)
+        self.assertEqual(cl.split_value("de+le", "lemma"), ["de+le"])
+
+    def test_single_values_are_never_split(self):
+        self.load_fixtures("+")
+        cl = self.db.session.get(ControlLists, 1)
+        self.set_separators("+", ".", "+")
+        for value, category in [("+", "lemma"), ("+le", "lemma"), ("de+", "lemma"), (".", "POS"),
+                                ("...", "POS"), ("1.2", "POS"), ("12", "lemma"), ("12,5", "lemma")]:
+            self.assertEqual(cl.split_value(value, category), [value], value)
+        self.assertEqual(cl.split_value("PRE.ART", "POS"), ["PRE", "ART"])
+
+    def test_exact_annotation_is_not_split(self):
+        """ A value that is itself in the control list is valid as is, and is not looked at as a compound """
+        self.load_fixtures("+")
+        self.db.session.add(AllowedLemma(id=11, label="c+est", label_uniform="c+est", control_list=1))
+        self.db.session.commit()
+        self.assertTrue(self.valid("c+est", "PRE", "None")["lemma"])
+        # ... and a punctuation lemma that is allowed whole stays valid even with the separator in it
+        self.db.session.add(AllowedLemma(id=12, label="+", label_uniform="+", control_list=1))
+        self.db.session.commit()
+        self.assertTrue(self.valid("+", "PRE", "None")["lemma"])
+
+    def test_separator_per_category(self):
+        self.load_fixtures("+")
+        cl = self.db.session.get(ControlLists, 1)
+        self.assertEqual(cl.sub_separators, {"lemma": "+", "POS": "+", "morph": "+"})
+        self.set_separators("+", None, "|")
+        self.assertEqual(cl.sub_separators, {"lemma": "+", "POS": None, "morph": "|"})
+        self.assertEqual(cl.split_value("None|Gend=Masc", "morph"), ["None", "Gend=Masc"])
+        self.assertEqual(cl.split_value("None+Gend=Masc", "morph"), ["None+Gend=Masc"])
+        self.assertEqual(cl.split_value("PRE+ART", "POS"), ["PRE+ART"])
+
+    def test_validation_uses_each_category_separator(self):
+        self.load_fixtures("+")
+        self.set_separators("+", "+", "|")
+        self.assertEqual(self.valid("de+le", "PRE+ART", "None|Gend=Masc"),
+                         {"lemma": True, "POS": True, "morph": True})
+        self.assertFalse(self.valid("de+le", "PRE+ART", "None+Gend=Masc")["morph"])
+        # A category without separator is validated as a whole
+        self.set_separators("+", None, None)
+        result = self.valid("de+le", "PRE+ART", "None+Gend=Masc")
+        self.assertEqual((result["lemma"], result["POS"], result["morph"]), (True, False, False))
+
+    def test_get_unallowed_per_category(self):
+        self.load_fixtures(None)
+        self.set_separators("+", None, None)   # only lemma is split
+        corpus = self.db.session.get(Corpus, 1)
+        self.assertEqual([t.id for t in corpus.get_unallowed("lemma")], [2, 4])
+        self.assertEqual(sorted(t.id for t in corpus.get_unallowed("POS")), [1, 2, 4])  # PRE+ART not split
 
     def test_separator_off_keeps_compound_invalid(self):
         self.load_fixtures(None)
@@ -84,9 +142,7 @@ class TestSubSeparator(TestModels):
         corpus_lemmas = lambda: [t.id for t in self.db.session.get(Corpus, 1).get_unallowed("lemma")]
         self.load_fixtures(None)
         self.assertEqual(corpus_lemmas(), [1, 2, 4])
-        cl = self.db.session.get(ControlLists, 1)
-        cl.sub_separator = "+"
-        self.db.session.commit()
+        self.set_separators("+", "+", "+")
         self.assertEqual(corpus_lemmas(), [2, 4])  # compound de+le is explained, a+inconnu and NULL are not
 
     def test_long_values(self):

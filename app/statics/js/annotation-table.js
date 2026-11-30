@@ -369,8 +369,8 @@
       POS:   { type: String, default: '' },
       morph: { type: String, default: '' },
       saved: Object,              // { lemma, POS, morph } as last saved
-      sep: String,
-      columns: Array,             // displayed columns among lemma / POS / morph
+      seps: Object,               // separator of each column: { lemma, POS, morph }
+      columns: Array,             // columns edited part by part (those that have a separator)
       minRows: { type: Number, default: 1 },
       urls: Object,
       invalidFields: { type: Object, default: () => ({}) },
@@ -381,21 +381,21 @@
       const withKeys = rows => rows.map(r => ({ ...r, _k: ++_subUid }));
       const current = () => ({ lemma: props.lemma, POS: props.POS, morph: props.morph });
 
-      const rows = ref(withKeys(ST.buildRows(current(), props.sep, props.columns, props.minRows)));
+      const rows = ref(withKeys(ST.buildRows(current(), props.seps, props.columns, props.minRows)));
       const cells = {};           // `${rowKey}:${col}` -> AnnotationField instance
       const badParts = reactive({ lemma: [], POS: [], morph: [] });
 
       // Values changed from outside (save response, reset): rebuild, unless rows already say the same thing
       watch(() => [props.lemma, props.POS, props.morph], () => {
-        const composed = ST.composeRows(rows.value, props.sep, props.columns);
+        const composed = ST.composeRows(rows.value, props.seps, props.columns);
         const now = current();
         if (props.columns.some(c => composed[c] !== (now[c] ?? ''))) {
-          rows.value = withKeys(ST.buildRows(now, props.sep, props.columns, 1));
+          rows.value = withKeys(ST.buildRows(now, props.seps, props.columns, 1));
         }
       });
 
       function push() {
-        emit('update:values', ST.composeRows(rows.value, props.sep, props.columns));
+        emit('update:values', ST.composeRows(rows.value, props.seps, props.columns));
       }
 
       function setCell(row, col, value) {
@@ -406,7 +406,7 @@
       }
 
       function savedPart(col, i) {
-        return ST.splitParts(props.saved?.[col], props.sep)[i] ?? '';
+        return ST.splitParts(props.saved?.[col], props.seps[col])[i] ?? '';
       }
 
       function addRow() {
@@ -460,7 +460,7 @@
       }
 
       const mismatch = computed(() => {
-        const counts = ST.partCountMismatch(current(), props.sep, props.columns);
+        const counts = ST.partCountMismatch(current(), props.seps, props.columns);
         return counts ? Object.entries(counts).map(([c, n]) => `${n} ${labels[c]}`).join(' · ') : null;
       });
 
@@ -578,20 +578,41 @@
       const hasSimilar = computed(() => props.visibleColumns.includes('similar'));
 
       // ── Sub-tokens ("de+le"): only when the control list defines a separator ──
-      const subSep     = ST ? (props.urls.sub_separator || null) : null;
-      const subColumns = ['lemma', 'POS', 'morph'].filter(c => props.visibleColumns.includes(c));
-      const canSplit   = computed(() => !!subSep && subColumns.length > 0);
-      const partsInUse = () => Math.max(0, ...subColumns.map(c => ST.countParts(state[c], subSep)));
-      if (canSplit.value && partsInUse() > 1) state.split = true;
-      // A value that now holds several parts (typed, picked, or returned by a save) opens the editor
-      watch(() => [state.lemma, state.POS, state.morph], () => {
-        if (canSplit.value && !state.split && partsInUse() > 1) { state.splitMin = 1; state.split = true; }
-      });
+      const subSeps    = ST ? (props.urls.sub_separators || {}) : {};
+      const subColumns = ST ? ST.splitColumns(subSeps, props.visibleColumns) : [];   // edited part by part
+      const canSplit   = computed(() => subColumns.length > 0);
+      // Columns shown below the sub-tokens as a single field: no separator for them, plus gloss
+      const wholeKeys  = ['lemma', 'POS', 'morph', 'gloss'].filter(k => props.visibleColumns.includes(k) && !subColumns.includes(k));
+      const partsInUse = () => Math.max(0, ...subColumns.map(c => ST.countParts(state[c], subSeps[c])));
+      // Exact annotations win: a compound-looking value that is itself in the control list (or the corpus
+      // dictionary) stays whole. Without a control list for the column, nothing says it is, so it opens.
+      async function shouldOpen() {
+        const cols = subColumns.filter(c => ST.countParts(state[c], subSeps[c]) > 1);
+        if (!cols.length) return false;
+        const known = await Promise.all(cols.map(async c => {
+          const ac = props.urls.autocomplete?.[c];
+          if (!ac?.controlled) return false;
+          const items = await fetchSuggestions(ac, c === 'morph' ? 'morph' : 'text', state[c]);
+          return items.some(item => item.value === state[c]);
+        }));
+        return !known.every(Boolean);
+      }
+      async function openIfCompound() {
+        if (canSplit.value && !state.split && partsInUse() > 1 && await shouldOpen()) {
+          state.splitMin = 1; state.split = true;
+        }
+      }
+      // On load, and whenever a value now holds several parts (typed, picked, or returned by a save)
+      onMounted(openIfCompound);
+      watch(() => [state.lemma, state.POS, state.morph], openIfCompound);
       const refSub = ref(null);
       function startSplit() { state.splitMin = 2; state.split = true; }
       function onSubValues(vals) { subColumns.forEach(c => { state[c] = vals[c] ?? ''; }); }
       function onSubCollapse() { state.split = false; }
-      function onSubTabNext() { if (hasGloss.value) refGloss.value?.focus(); else rowEmit('tab-row-next'); }
+      const wholeRefs = () => ({ lemma: refLemma, POS: refPOS, morph: refMorph, gloss: refGloss });
+      function onSubTabNext() {
+        if (wholeKeys.length) wholeRefs()[wholeKeys[0]].value?.focus(); else rowEmit('tab-row-next');
+      }
 
       const rowClass = computed(() => ['at-row', state.changed && 'at-row--changed', state.needs_review && 'at-row--needs-review', props.isBookmarked && 'at-row--bookmark']);
       const simClass = computed(() => {
@@ -629,7 +650,11 @@
       }
 
       function onTabNext(fromKey) {
-        if (state.split) { rowEmit('tab-row-next'); return; }   // only the gloss field is left in split mode
+        if (state.split) {   // sub-tokens first, then the whole-token fields in order
+          const next = wholeKeys[wholeKeys.indexOf(fromKey) + 1];
+          if (next) wholeRefs()[next].value?.focus(); else rowEmit('tab-row-next');
+          return;
+        }
         const refs = orderedFieldRefs.value;
         const keys = ['lemma', 'POS', 'morph', 'gloss'].filter(k => props.visibleColumns.includes(k === 'POS' ? 'POS' : k));
         const idx = keys.indexOf(fromKey);
@@ -638,7 +663,11 @@
       }
 
       function onTabPrev(fromKey) {
-        if (state.split) { refSub.value?.focusLast(); return; }
+        if (state.split) {
+          const prev = wholeKeys[wholeKeys.indexOf(fromKey) - 1];
+          if (prev) wholeRefs()[prev].value?.focus(); else refSub.value?.focusLast();
+          return;
+        }
         const refs = orderedFieldRefs.value;
         const keys = ['lemma', 'POS', 'morph', 'gloss'].filter(k => props.visibleColumns.includes(k === 'POS' ? 'POS' : k));
         const idx = keys.indexOf(fromKey);
@@ -651,7 +680,10 @@
         else orderedFieldRefs.value[0]?.value?.focus();
       }
       function focusLast() {
-        if (state.split) { if (hasGloss.value) refGloss.value?.focus(); else refSub.value?.focusLast(); return; }
+        if (state.split) {
+          if (wholeKeys.length) wholeRefs()[wholeKeys[wholeKeys.length - 1]].value?.focus(); else refSub.value?.focusLast();
+          return;
+        }
         const r = orderedFieldRefs.value; r[r.length - 1]?.value?.focus();
       }
 
@@ -756,7 +788,7 @@
       return {
         state, saved, rowClass, simClass,
         hasLemma, hasPOS, hasMorph, hasGloss, hasSimilar,
-        subSep, subColumns, canSplit, refSub, startSplit, onSubValues, onSubCollapse, onSubTabNext,
+        subSeps, subColumns, wholeKeys, canSplit, refSub, startSplit, onSubValues, onSubCollapse, onSubTabNext,
         acUrls, refLemma, refPOS, refMorph, refGloss,
         save, onDictAdded, onTabNext, onTabPrev, saveReview,
       };
@@ -795,7 +827,7 @@
           <SubTokenEditor v-if="state.split"
             ref="refSub"
             :lemma="state.lemma" :POS="state.POS" :morph="state.morph"
-            :saved="saved" :sep="subSep" :columns="subColumns" :min-rows="state.splitMin"
+            :saved="saved" :seps="subSeps" :columns="subColumns" :min-rows="state.splitMin"
             :urls="urls" :invalid-fields="state.invalidFields"
             @update:values="onSubValues" @collapse="onSubCollapse"
             @dict-added="onDictAdded" @save="save"
@@ -840,13 +872,39 @@
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
           </template>
-          <!-- Gloss belongs to the whole token, so it stays below the sub-tokens -->
-          <AnnotationField v-if="state.split && hasGloss"
-            ref="refGloss" label="Gloss" field-key="gloss"
-            v-model="state.gloss" :saved-value="saved.gloss"
-            :autocomplete-urls="acUrls.gloss" field-type="text"
-            @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
-          />
+          <!-- Columns without a separator, and gloss, belong to the whole token: they stay below the sub-tokens -->
+          <div v-if="state.split && wholeKeys.length" class="sub-whole">
+            <AnnotationField v-if="wholeKeys.includes('lemma')"
+              ref="refLemma" label="Lemma" field-key="lemma"
+              v-model="state.lemma" :saved-value="saved.lemma"
+              :autocomplete-urls="acUrls.lemma" field-type="text"
+              :invalid="!!state.invalidFields['lemma']" :custom-dict-url="urls.custom_dict"
+              @dict-added="onDictAdded('lemma')"
+              @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
+            />
+            <AnnotationField v-if="wholeKeys.includes('POS')"
+              ref="refPOS" label="POS" field-key="POS"
+              v-model="state.POS" :saved-value="saved.POS"
+              :autocomplete-urls="acUrls.POS" field-type="text"
+              :invalid="!!state.invalidFields['pos']" :custom-dict-url="urls.custom_dict"
+              @dict-added="onDictAdded('POS')"
+              @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
+            />
+            <AnnotationField v-if="wholeKeys.includes('morph')"
+              ref="refMorph" label="Morph" field-key="morph"
+              v-model="state.morph" :saved-value="saved.morph"
+              :autocomplete-urls="acUrls.morph" field-type="morph"
+              :invalid="!!state.invalidFields['morph']" :custom-dict-url="urls.custom_dict"
+              @dict-added="onDictAdded('morph')"
+              @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
+            />
+            <AnnotationField v-if="wholeKeys.includes('gloss')"
+              ref="refGloss" label="Gloss" field-key="gloss"
+              v-model="state.gloss" :saved-value="saved.gloss"
+              :autocomplete-urls="acUrls.gloss" field-type="text"
+              @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
+            />
+          </div>
         </div>
 
         <!-- Col 4 row 2: Save -->
