@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pyrrha 5.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-04 10:53+0200\n"
+"POT-Creation-Date: 2026-11-30 11:25+0100\n"
 "PO-Revision-Date: 2026-10-04 10:43+0200\n"
 "Last-Translator: Pyrrha contributors\n"
 "Language: fr\n"
@@ -13,7 +13,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: app/account/forms.py:20 app/account/forms.py:36 app/account/forms.py:59
 #: app/account/forms.py:70 app/admin/forms.py:60
@@ -63,8 +63,9 @@ msgid ""
 "Unable to register a user with the provided information. Link to <a "
 "href=\"%(url)s\">password reset</a>"
 msgstr ""
-"Impossible d'inscrire un·e utilisateur·ice avec les informations fournies. "
-"Lien vers la <a href=\"%(url)s\">réinitialisation du mot de passe</a>"
+"Impossible d'inscrire un·e utilisateur·ice avec les informations "
+"fournies. Lien vers la <a href=\"%(url)s\">réinitialisation du mot de "
+"passe</a>"
 
 #: app/account/forms.py:62 app/account/forms.py:81
 msgid "Reset password"
@@ -130,11 +131,11 @@ msgstr "Un lien de confirmation a été envoyé à %(email)s."
 
 #: app/account/views.py:77 app/account/views.py:194 app/account/views.py:233
 msgid ""
-"You are running in dev or test mode. Your account needs to be confirmed via "
-"the command line interface or through the CLI"
+"You are running in dev or test mode. Your account needs to be confirmed "
+"via the command line interface or through the CLI"
 msgstr ""
-"Vous utilisez le mode développement ou test. Votre compte doit être confirmé"
-" en ligne de commande (CLI)."
+"Vous utilisez le mode développement ou test. Votre compte doit être "
+"confirmé en ligne de commande (CLI)."
 
 #: app/account/views.py:87
 msgid "You have been logged out."
@@ -155,8 +156,8 @@ msgid ""
 "function. Use the admin account (check source code for passwords)"
 msgstr ""
 "Vous utilisez le mode développement ou test. Aucun e-mail ne peut être "
-"envoyé pour cette fonction. Utilisez le compte administrateur (les mots de "
-"passe figurent dans le code source)."
+"envoyé pour cette fonction. Utilisez le compte administrateur (les mots "
+"de passe figurent dans le code source)."
 
 #: app/account/views.py:140
 msgid "Invalid email address."
@@ -209,13 +210,13 @@ msgid ""
 "Account\" page to review your account information and settings."
 msgstr ""
 "Votre mot de passe a été défini. Après vous être connecté·e, vous pouvez "
-"aller sur la page « Votre compte » pour consulter les informations et les "
-"paramètres de votre compte."
+"aller sur la page « Votre compte » pour consulter les informations et les"
+" paramètres de votre compte."
 
 #: app/account/views.py:283
 msgid ""
-"The confirmation link is invalid or has expired. Another invite email with a"
-" new link has been sent to you."
+"The confirmation link is invalid or has expired. Another invite email "
+"with a new link has been sent to you."
 msgstr ""
 "Le lien de confirmation est invalide ou a expiré. Un nouvel e-mail "
 "d'invitation avec un nouveau lien vous a été envoyé."
@@ -226,13 +227,13 @@ msgstr "Vous êtes invité·e à nous rejoindre"
 
 #: app/account/views.py:300
 msgid ""
-"You are running this application without mail server. This functionnality "
-"can't work: no email was sent. Check the CLI or use SQL commands to confirm "
-"the account."
+"You are running this application without mail server. This functionnality"
+" can't work: no email was sent. Check the CLI or use SQL commands to "
+"confirm the account."
 msgstr ""
 "Vous utilisez cette application sans serveur de messagerie. Cette "
-"fonctionnalité ne peut pas marcher : aucun e-mail n'a été envoyé. Utilisez "
-"la CLI ou des commandes SQL pour confirmer le compte."
+"fonctionnalité ne peut pas marcher : aucun e-mail n'a été envoyé. "
+"Utilisez la CLI ou des commandes SQL pour confirmer le compte."
 
 #: app/admin/forms.py:36
 msgid "New account type"
@@ -281,8 +282,8 @@ msgid ""
 "You cannot change the type of your own account. Please ask another "
 "administrator to do this."
 msgstr ""
-"Vous ne pouvez pas changer le type de votre propre compte. Demandez à un·e "
-"autre administrateur·ice de le faire."
+"Vous ne pouvez pas changer le type de votre propre compte. Demandez à "
+"un·e autre administrateur·ice de le faire."
 
 #: app/admin/views.py:139
 #, python-format
@@ -305,8 +306,8 @@ msgstr "Non confirmé"
 
 #: app/admin/views.py:185
 msgid ""
-"You cannot delete your own account. Please ask another administrator to do "
-"this."
+"You cannot delete your own account. Please ask another administrator to "
+"do this."
 msgstr ""
 "Vous ne pouvez pas supprimer votre propre compte. Demandez à un·e autre "
 "administrateur·ice de le faire."
@@ -332,7 +333,7 @@ msgstr "Envoyer le message"
 msgid "Rename"
 msgstr "Renommer"
 
-#: app/control_lists/views.py:43 app/control_lists/views.py:299
+#: app/control_lists/views.py:43 app/control_lists/views.py:307
 msgid "You are not an owner of the list."
 msgstr "Vous n'êtes pas propriétaire de cette liste."
 
@@ -340,96 +341,103 @@ msgstr "Vous n'êtes pas propriétaire de cette liste."
 msgid "No lemma were passed."
 msgstr "Aucun lemme n'a été transmis."
 
-#: app/control_lists/views.py:93
+#: app/control_lists/views.py:94 app/control_lists/views.py:96
 msgid "Data saved"
 msgstr "Données enregistrées"
 
-#: app/control_lists/views.py:101
-msgid "One of the lemma you submitted already exist. Remove this lemma and resubmit."
+#: app/control_lists/views.py:95
+#, python-format
+msgid "%(count)s already existing lemma(s) skipped"
+msgstr "%(count)s lemme(s) déjà existant(s) ignoré(s)"
+
+#: app/control_lists/views.py:104
+msgid ""
+"One of the lemma you submitted already exist. Remove this lemma and "
+"resubmit."
 msgstr "Un des lemmes soumis existe déjà. Retirez-le puis soumettez à nouveau."
 
-#: app/control_lists/views.py:103
+#: app/control_lists/views.py:106
 msgid "Database error. Contact the administrator."
 msgstr "Erreur de base de données. Contactez l'administrateur·ice."
 
-#: app/control_lists/views.py:106
+#: app/control_lists/views.py:109
 msgid "Unknown Error"
 msgstr "Erreur inconnue"
 
-#: app/control_lists/views.py:137
+#: app/control_lists/views.py:140
 msgid "The category you selected is wrong petit coquin !"
 msgstr "La catégorie sélectionnée est incorrecte, petit coquin !"
 
-#: app/control_lists/views.py:189
+#: app/control_lists/views.py:192
 msgid "Control List Updated"
 msgstr "Liste de contrôle mise à jour"
 
-#: app/control_lists/views.py:191
+#: app/control_lists/views.py:194
 #, python-format
 msgid "A Pyrrha error occurred: %(error)s"
 msgstr "Une erreur Pyrrha s'est produite : %(error)s"
 
-#: app/control_lists/views.py:193
+#: app/control_lists/views.py:196
 msgid "An unknown error occurred"
 msgstr "Une erreur inconnue s'est produite"
 
-#: app/control_lists/views.py:197 app/templates/main/corpus_new.html:307
+#: app/control_lists/views.py:200 app/templates/main/corpus_new.html:307
 msgid "This should be formatted as a list of lemma separated by new line"
 msgstr "Ce doit être une liste de lemmes séparés par des retours à la ligne"
 
-#: app/control_lists/views.py:200
+#: app/control_lists/views.py:203
 msgid "This should be formatted as a list of POS separated by comma and no space"
 msgstr "Ce doit être une liste de POS séparées par des virgules, sans espace"
 
-#: app/control_lists/views.py:203
+#: app/control_lists/views.py:206
 msgid ""
-"The TSV should at least have the header : label and could have a readable "
-"column for human"
+"The TSV should at least have the header : label and could have a readable"
+" column for human"
 msgstr ""
 "Le TSV doit au moins avoir l'en-tête : label, et peut avoir une colonne "
 "readable pour les humains"
 
-#: app/control_lists/views.py:262
+#: app/control_lists/views.py:270
 msgid "The email has been sent to the control list administrators."
 msgstr "Le message a été envoyé aux administrateur·ices de la liste de contrôle."
 
-#: app/control_lists/views.py:282
+#: app/control_lists/views.py:290
 msgid "The name of the list has been updated."
 msgstr "Le nom de la liste a été mis à jour."
 
-#: app/control_lists/views.py:284
+#: app/control_lists/views.py:292
 msgid "There was an error when we tried to rename your control list."
 msgstr "Une erreur s'est produite lors du renommage de votre liste de contrôle."
 
-#: app/control_lists/views.py:302
+#: app/control_lists/views.py:310
 msgid "This list is already public or submitted."
 msgstr "Cette liste est déjà publique ou en cours de publication."
 
-#: app/control_lists/views.py:325
+#: app/control_lists/views.py:333
 msgid "The email has been sent to the administrators."
 msgstr "Le message a été envoyé aux administrateur·ices."
 
-#: app/control_lists/views.py:329
+#: app/control_lists/views.py:337
 msgid "There was an error during the messaging step"
 msgstr "Une erreur s'est produite lors de l'envoi du message"
 
-#: app/control_lists/views.py:341
+#: app/control_lists/views.py:349
 msgid "You do not have the rights for this action."
 msgstr "Vous n'avez pas les droits nécessaires pour cette action."
 
-#: app/control_lists/views.py:343
+#: app/control_lists/views.py:351
 msgid "This list is already public."
 msgstr "Cette liste est déjà publique."
 
-#: app/control_lists/views.py:349
+#: app/control_lists/views.py:357
 msgid "This list is now public."
 msgstr "Cette liste est maintenant publique."
 
-#: app/control_lists/views.py:352
+#: app/control_lists/views.py:360
 msgid "There was an error during the update."
 msgstr "Une erreur s'est produite lors de la mise à jour."
 
-#: app/control_lists/views.py:401
+#: app/control_lists/views.py:410
 msgid "The filters have been updated."
 msgstr "Les filtres ont été mis à jour."
 
@@ -452,8 +460,8 @@ msgstr "Vous avez oublié de donner un nom à votre corpus"
 #: app/main/views/corpus.py:92
 msgid "You can't disable Lemma and POS and Morph. Keep at least one of them."
 msgstr ""
-"Vous ne pouvez pas désactiver à la fois le lemme, la POS et la morphologie. "
-"Gardez-en au moins un."
+"Vous ne pouvez pas désactiver à la fois le lemme, la POS et la "
+"morphologie. Gardez-en au moins un."
 
 #: app/main/views/corpus.py:102
 msgid "This control list does not exist"
@@ -485,50 +493,52 @@ msgstr ""
 msgid "You did not input any text."
 msgstr "Vous n'avez saisi aucun texte."
 
-#: app/main/views/corpus.py:430
+#: app/main/views/corpus.py:435
 msgid "No bookmark found for this corpus on your account"
 msgstr "Aucun marque-page trouvé pour ce corpus sur votre compte"
 
-#: app/main/views/corpus.py:446
+#: app/main/views/corpus.py:451
 msgid "The corpus has been removed"
 msgstr "Le corpus a été supprimé"
 
-#: app/main/views/corpus.py:449
+#: app/main/views/corpus.py:454
 msgid "The corpus name you entered is not the one expected."
 msgstr "Le nom de corpus saisi n'est pas celui attendu."
 
-#: app/main/views/corpus.py:505
+#: app/main/views/corpus.py:510
 #, python-format
 msgid "The control list has been switched to %(name)s"
 msgstr "La liste de contrôle est maintenant « %(name)s »"
 
-#: app/main/views/corpus.py:512
+#: app/main/views/corpus.py:517
 msgid "An unknown error occurred, the control list has not been switched"
-msgstr "Une erreur inconnue s'est produite, la liste de contrôle n'a pas été changée"
+msgstr ""
+"Une erreur inconnue s'est produite, la liste de contrôle n'a pas été "
+"changée"
 
-#: app/main/views/corpus.py:647
+#: app/main/views/corpus.py:655
 #, python-format
 msgid "Failed to update preferences: %(error)s"
 msgstr "Échec de la mise à jour des préférences : %(error)s"
 
-#: app/main/views/corpus.py:652
+#: app/main/views/corpus.py:660
 msgid "Updated preferences"
 msgstr "Préférences mises à jour"
 
-#: app/main/views/corpus.py:692
+#: app/main/views/corpus.py:701
 msgid "New value saved."
 msgstr "Nouvelle valeur enregistrée."
 
-#: app/main/views/corpus.py:696
+#: app/main/views/corpus.py:705
 msgid "Unable to add to custom dictionary"
 msgstr "Impossible d'ajouter au dictionnaire personnalisé"
 
-#: app/main/views/corpus.py:717
+#: app/main/views/corpus.py:726
 #, python-format
 msgid "Failed to update dictionary: %(error)s"
 msgstr "Échec de la mise à jour du dictionnaire : %(error)s"
 
-#: app/main/views/corpus.py:722
+#: app/main/views/corpus.py:731
 msgid "Updated custom dictionary"
 msgstr "Dictionnaire personnalisé mis à jour"
 
@@ -541,15 +551,19 @@ msgstr "Les modifications ont été enregistrées."
 msgid "Pending corpus '%(name)s' deleted."
 msgstr "Le corpus en attente « %(name)s » a été supprimé."
 
-#: app/main/views/tokens.py:735 app/main/views/tokens.py:789
+#: app/main/views/tokens.py:347
+msgid "One of the values is too long to be saved."
+msgstr "Une des valeurs est trop longue pour être enregistrée."
+
+#: app/main/views/tokens.py:762 app/main/views/tokens.py:816
 msgid "The form has been updated."
 msgstr "La forme a été mise à jour."
 
-#: app/main/views/tokens.py:761
+#: app/main/views/tokens.py:788
 msgid "The form has been deleted."
 msgstr "La forme a été supprimée."
 
-#: app/main/views/tokens.py:763
+#: app/main/views/tokens.py:790
 msgid "The form was not matched"
 msgstr "La forme ne correspond pas"
 
@@ -557,11 +571,11 @@ msgstr "La forme ne correspond pas"
 msgid "You have not admin access to this corpus."
 msgstr "Vous n'avez pas les droits d'administration sur ce corpus."
 
-#: app/models/corpus.py:1439
+#: app/models/corpus.py:1505
 msgid "No value where changed"
 msgstr "Aucune valeur n'a été modifiée"
 
-#: app/models/corpus.py:1444
+#: app/models/corpus.py:1510
 #, python-format
 msgid "Invalid value in %(columns)s"
 msgstr "Valeur invalide dans : %(columns)s"
@@ -624,8 +638,8 @@ msgstr "Vous devez confirmer votre compte avant de continuer."
 #: app/templates/account/unconfirmed.html:10
 #, python-format
 msgid ""
-"When you created an account, you should have received an email from us at "
-"%(email)s with a link to confirm your email address."
+"When you created an account, you should have received an email from us at"
+" %(email)s with a link to confirm your email address."
 msgstr ""
 "Lors de la création de votre compte, vous avez dû recevoir un e-mail de "
 "notre part à l'adresse %(email)s, contenant un lien pour confirmer votre "
@@ -638,8 +652,8 @@ msgstr "Je n'ai pas reçu d'e-mail !"
 #: app/templates/account/unconfirmed.html:16
 msgid "No problem! Just click the button below and we'll send you another one."
 msgstr ""
-"Pas de souci ! Cliquez sur le bouton ci-dessous et nous vous en enverrons un"
-" autre."
+"Pas de souci ! Cliquez sur le bouton ci-dessous et nous vous en enverrons"
+" un autre."
 
 #: app/templates/account/unconfirmed.html:17
 msgid "Resend confirmation email"
@@ -661,19 +675,19 @@ msgstr "Bonjour %(name)s,"
 #, python-format
 msgid "To confirm your new email address <a href=\"%(link)s\">click here</a>."
 msgstr ""
-"Pour confirmer votre nouvelle adresse e-mail, <a href=\"%(link)s\">cliquez "
-"ici</a>."
+"Pour confirmer votre nouvelle adresse e-mail, <a "
+"href=\"%(link)s\">cliquez ici</a>."
 
 #: app/templates/account/email/change_email.html:5
 #: app/templates/account/email/confirm.html:7
 #: app/templates/account/email/invite.html:7
 #: app/templates/account/email/reset_password.html:5
 msgid ""
-"Alternatively, you can paste the following link in your browser's address "
-"bar:"
+"Alternatively, you can paste the following link in your browser's address"
+" bar:"
 msgstr ""
-"Vous pouvez aussi copier le lien suivant dans la barre d'adresse de votre "
-"navigateur :"
+"Vous pouvez aussi copier le lien suivant dans la barre d'adresse de votre"
+" navigateur :"
 
 #: app/templates/account/email/change_email.html:9
 #: app/templates/account/email/change_email.txt:7
@@ -713,7 +727,9 @@ msgstr "Remarque : les réponses envoyées à cette adresse e-mail ne sont pas l
 
 #: app/templates/account/email/change_email.txt:3
 msgid "To confirm your new email address click on the following link:"
-msgstr "Pour confirmer votre nouvelle adresse e-mail, cliquez sur le lien suivant :"
+msgstr ""
+"Pour confirmer votre nouvelle adresse e-mail, cliquez sur le lien suivant"
+" :"
 
 #: app/templates/account/email/confirm.html:3
 #, python-format
@@ -749,8 +765,8 @@ msgstr "Pour définir votre mot de passe, <a href=\"%(link)s\">cliquez ici</a>."
 #, python-format
 msgid "Once completed, please log in as %(email)s with the password you set."
 msgstr ""
-"Une fois terminé, connectez-vous avec l'adresse %(email)s et le mot de passe"
-" que vous avez défini."
+"Une fois terminé, connectez-vous avec l'adresse %(email)s et le mot de "
+"passe que vous avez défini."
 
 #: app/templates/account/email/invite.txt:3
 #, python-format
@@ -764,7 +780,9 @@ msgstr "Pour définir votre mot de passe, cliquez sur le lien suivant :"
 #: app/templates/account/email/reset_password.html:3
 #, python-format
 msgid "To reset your password, <a href=\"%(link)s\">click here</a>."
-msgstr "Pour réinitialiser votre mot de passe, <a href=\"%(link)s\">cliquez ici</a>."
+msgstr ""
+"Pour réinitialiser votre mot de passe, <a href=\"%(link)s\">cliquez "
+"ici</a>."
 
 #: app/templates/account/email/reset_password.html:9
 #: app/templates/account/email/reset_password.txt:7
@@ -818,8 +836,8 @@ msgid ""
 "cannot be recovered."
 msgstr ""
 "La suppression d'un compte utilisateur n'est pas réversible. Toutes les "
-"informations associées à ce compte seront supprimées et ne pourront pas être"
-" récupérées."
+"informations associées à ce compte seront supprimées et ne pourront pas "
+"être récupérées."
 
 #: app/templates/admin/manage_user.html:77
 msgid "I understand that this action cannot be undone."
@@ -871,16 +889,16 @@ msgstr "Contacter les administrateur·ices des listes de contrôle"
 
 #: app/templates/control_lists/contact.html:10
 msgid ""
-"This page is built so that you can contact administrators of a control list "
-"to propose\n"
+"This page is built so that you can contact administrators of a control "
+"list to propose\n"
 "            new lemma, POS or morphologies accepted values. We have "
 "preferred to use email so that discussion could be rich\n"
 "            when needed."
 msgstr ""
-"Cette page vous permet de contacter les administrateur·ices d'une liste de "
-"contrôle pour proposer de nouvelles valeurs acceptées de lemmes, de POS ou "
-"de morphologies. Nous avons préféré l'e-mail afin que la discussion puisse "
-"être riche lorsque c'est nécessaire."
+"Cette page vous permet de contacter les administrateur·ices d'une liste "
+"de contrôle pour proposer de nouvelles valeurs acceptées de lemmes, de "
+"POS ou de morphologies. Nous avons préféré l'e-mail afin que la "
+"discussion puisse être riche lorsque c'est nécessaire."
 
 #: app/templates/control_lists/control_list.html:5
 #: app/templates/control_lists/edit.html:6
@@ -922,11 +940,11 @@ msgstr "Réécriture"
 
 #: app/templates/control_lists/control_list.html:30
 msgid ""
-"The following pages are made to completely rewrite control lists. Use with "
-"caution !"
+"The following pages are made to completely rewrite control lists. Use "
+"with caution !"
 msgstr ""
-"Les pages suivantes servent à réécrire entièrement les listes de contrôle. À"
-" utiliser avec précaution !"
+"Les pages suivantes servent à réécrire entièrement les listes de "
+"contrôle. À utiliser avec précaution !"
 
 #: app/templates/control_lists/control_list.html:32
 msgid "Rewrite Lemma List"
@@ -960,7 +978,7 @@ msgid "Allowed %(type)s"
 msgstr "Valeurs autorisées (%(type)s)"
 
 #: app/templates/control_lists/edit.html:19
-#: app/templates/control_lists/ignore_filter.html:66
+#: app/templates/control_lists/ignore_filter.html:75
 #: app/templates/control_lists/information_edit.html:36
 #: app/templates/main/control_list_switch.html:29
 #: app/templates/main/corpus_custom_dictionary.html:56
@@ -976,16 +994,16 @@ msgstr "Modifier les filtres de la liste de contrôle"
 
 #: app/templates/control_lists/ignore_filter.html:13
 msgid ""
-"Filters allow Pyrrha to automatically skip certain tokens during annotation "
-"based on their form or lemma.\n"
+"Filters allow Pyrrha to automatically skip certain tokens during "
+"annotation based on their form or lemma.\n"
 "            Skipped tokens are not presented for correction and their "
 "annotation is left unchanged.\n"
 "            Enable the filters that are relevant to your corpus."
 msgstr ""
-"Les filtres permettent à Pyrrha d'ignorer automatiquement certains tokens "
-"pendant l'annotation, selon leur forme ou leur lemme. Les tokens ignorés ne "
-"sont pas proposés à la correction et leur annotation reste inchangée. "
-"Activez les filtres pertinents pour votre corpus."
+"Les filtres permettent à Pyrrha d'ignorer automatiquement certains tokens"
+" pendant l'annotation, selon leur forme ou leur lemme. Les tokens ignorés"
+" ne sont pas proposés à la correction et leur annotation reste inchangée."
+" Activez les filtres pertinents pour votre corpus."
 
 #: app/templates/control_lists/ignore_filter.html:25
 #: app/templates/control_lists/information_read.html:24
@@ -995,13 +1013,13 @@ msgstr "Ignorer"
 
 #: app/templates/control_lists/ignore_filter.html:28
 msgid ""
-"Skips tokens whose lemma is <code>[IGNORE]</code>. Use this to mark tokens "
-"that should never be annotated, such as editorial markers or tokens "
-"deliberately excluded from the analysis."
+"Skips tokens whose lemma is <code>[IGNORE]</code>. Use this to mark "
+"tokens that should never be annotated, such as editorial markers or "
+"tokens deliberately excluded from the analysis."
 msgstr ""
-"Ignore les tokens dont le lemme est <code>[IGNORE]</code>. Utilisez-le pour "
-"marquer les tokens qui ne doivent jamais être annotés, comme les marques "
-"éditoriales ou les tokens volontairement exclus de l'analyse."
+"Ignore les tokens dont le lemme est <code>[IGNORE]</code>. Utilisez-le "
+"pour marquer les tokens qui ne doivent jamais être annotés, comme les "
+"marques éditoriales ou les tokens volontairement exclus de l'analyse."
 
 #: app/templates/control_lists/ignore_filter.html:36
 #: app/templates/control_lists/information_read.html:22
@@ -1012,12 +1030,13 @@ msgstr "Ponctuation"
 #: app/templates/control_lists/ignore_filter.html:39
 msgid ""
 "Skips tokens whose form consists entirely of non-alphanumeric characters "
-"(e.g. <code>.</code>, <code>,</code>, <code>;</code>). Punctuation tokens "
-"typically do not require lemmatisation."
+"(e.g. <code>.</code>, <code>,</code>, <code>;</code>). Punctuation tokens"
+" typically do not require lemmatisation."
 msgstr ""
 "Ignore les tokens dont la forme ne comporte que des caractères non "
-"alphanumériques (p. ex. <code>.</code>, <code>,</code>, <code>;</code>). Les"
-" tokens de ponctuation n'ont généralement pas besoin d'être lemmatisés."
+"alphanumériques (p. ex. <code>.</code>, <code>,</code>, <code>;</code>). "
+"Les tokens de ponctuation n'ont généralement pas besoin d'être "
+"lemmatisés."
 
 #: app/templates/control_lists/ignore_filter.html:47
 #: app/templates/control_lists/information_read.html:21
@@ -1027,13 +1046,13 @@ msgstr "Nombres"
 
 #: app/templates/control_lists/ignore_filter.html:50
 msgid ""
-"Skips tokens whose form consists entirely of digits (e.g. <code>1</code>, "
-"<code>42</code>). Numeral tokens are generally not relevant for lexical "
+"Skips tokens whose form consists entirely of digits (e.g. <code>1</code>,"
+" <code>42</code>). Numeral tokens are generally not relevant for lexical "
 "annotation."
 msgstr ""
 "Ignore les tokens dont la forme ne comporte que des chiffres (p. ex. "
-"<code>1</code>, <code>42</code>). Les tokens numériques ne sont généralement"
-" pas pertinents pour l'annotation lexicale."
+"<code>1</code>, <code>42</code>). Les tokens numériques ne sont "
+"généralement pas pertinents pour l'annotation lexicale."
 
 #: app/templates/control_lists/ignore_filter.html:58
 #: app/templates/control_lists/information_read.html:23
@@ -1044,15 +1063,33 @@ msgstr "Métadonnées"
 
 #: app/templates/control_lists/ignore_filter.html:61
 msgid ""
-"Skips tokens whose form matches the pattern <code>[Key:Value]</code> (e.g. "
-"<code>[Milestone:chapter_1]</code>). These tokens encode structural or "
-"documentary metadata embedded in the token stream and should not be "
+"Skips tokens whose form matches the pattern <code>[Key:Value]</code> "
+"(e.g. <code>[Milestone:chapter_1]</code>). These tokens encode structural"
+" or documentary metadata embedded in the token stream and should not be "
 "annotated as words."
 msgstr ""
 "Ignore les tokens dont la forme correspond au motif "
-"<code>[Clé:Valeur]</code> (p. ex. <code>[Milestone:chapter_1]</code>). Ces "
-"tokens encodent des métadonnées structurelles ou documentaires insérées dans"
-" le flux de tokens et ne doivent pas être annotés comme des mots."
+"<code>[Clé:Valeur]</code> (p. ex. <code>[Milestone:chapter_1]</code>). "
+"Ces tokens encodent des métadonnées structurelles ou documentaires "
+"insérées dans le flux de tokens et ne doivent pas être annotés comme des "
+"mots."
+
+#: app/templates/control_lists/ignore_filter.html:67
+#: app/templates/control_lists/information_read.html:25
+msgid "Sub-element separator"
+msgstr "Séparateur de sous-éléments"
+
+#: app/templates/control_lists/ignore_filter.html:71
+msgid ""
+"Leave empty to disable. When set (e.g. <code>+</code>), a lemma, POS or "
+"morph such as <code>de+le</code> is valid if each of its parts is in the "
+"control list, and the annotation table lets you edit each part as a sub-"
+"token."
+msgstr ""
+"Laisser vide pour désactiver. Si renseigné (par ex. <code>+</code>), un lemme, "
+"un POS ou une morphologie tel que <code>de+le</code> est valide si chacune de "
+"ses parties figure dans la liste de contrôle, et le tableau d'annotation "
+"permet d'éditer chaque partie comme un sous-token."
 
 #: app/templates/control_lists/information_edit.html:7
 #, python-format
@@ -1086,11 +1123,12 @@ msgstr "Consignes d'annotation"
 #: app/templates/control_lists/information_edit.html:31
 msgid ""
 "All the relevant information that might be of help\n"
-"        about how to tag using your control list. Can link to external data "
-"and use"
+"        about how to tag using your control list. Can link to external "
+"data and use"
 msgstr ""
-"Toutes les informations utiles sur la manière d'annoter avec votre liste de "
-"contrôle. Peut renvoyer vers des données externes et utiliser le format"
+"Toutes les informations utiles sur la manière d'annoter avec votre liste "
+"de contrôle. Peut renvoyer vers des données externes et utiliser le "
+"format"
 
 #: app/templates/control_lists/information_read.html:11
 msgid "No guidelines available at this moment."
@@ -1105,7 +1143,7 @@ msgid "Manage Lists"
 msgstr "Gérer les listes"
 
 #: app/templates/control_lists/macros.html:13
-#: app/templates/macros/tokens_macros.html:514
+#: app/templates/macros/tokens_macros.html:512
 #: app/templates/main/corpus_custom_dictionary.html:13
 #: app/templates/main/corpus_info.html:129
 #: app/templates/main/tokens_similar_to_token.html:21
@@ -1116,7 +1154,7 @@ msgstr "Lemme"
 
 #: app/templates/control_lists/macros.html:14
 #: app/templates/macros/nav_macros.html:271
-#: app/templates/macros/tokens_macros.html:517
+#: app/templates/macros/tokens_macros.html:515
 #: app/templates/main/corpus_custom_dictionary.html:43
 #: app/templates/main/corpus_info.html:155
 #: app/templates/main/tokens_similar_to_token.html:24
@@ -1152,24 +1190,24 @@ msgstr "Proposer la liste comme liste publique"
 #: app/templates/control_lists/propose_as_public.html:10
 msgid ""
 "Through this form, you will contact the administrators to ask them for\n"
-"            making this control list public. A public control list can not "
-"be made private again."
+"            making this control list public. A public control list can "
+"not be made private again."
 msgstr ""
 "Ce formulaire vous permet de demander aux administrateur·ices de rendre "
-"cette liste de contrôle publique. Une liste de contrôle publique ne peut pas"
-" redevenir privée."
+"cette liste de contrôle publique. Une liste de contrôle publique ne peut "
+"pas redevenir privée."
 
 #: app/templates/control_lists/propose_as_public.html:11
 msgid ""
 "By making this\n"
-"                list public, other users will be able to freely access this "
-"control list. They will be able\n"
+"                list public, other users will be able to freely access "
+"this control list. They will be able\n"
 "            to contact the administrators of this list to propose new "
 "allowed values such as lemma."
 msgstr ""
 "En rendant cette liste publique, les autres utilisateur·ices pourront y "
-"accéder librement et contacter les administrateur·ices de cette liste pour "
-"proposer de nouvelles valeurs autorisées, comme des lemmes."
+"accéder librement et contacter les administrateur·ices de cette liste "
+"pour proposer de nouvelles valeurs autorisées, comme des lemmes."
 
 #: app/templates/control_lists/read.html:7
 msgid "Allowed values for"
@@ -1277,7 +1315,8 @@ msgstr "Pour chercher les formes qui ne contiennent pas « e », p. ex."
 msgid "Remove"
 msgstr "Retirer"
 
-#: app/templates/control_lists/read_lemma.html:131
+#: app/templates/control_lists/read_lemma.html:134
+#: app/templates/control_lists/read_lemma.html:135
 msgid "Error while removing the value"
 msgstr "Erreur lors du retrait de la valeur"
 
@@ -1288,8 +1327,8 @@ msgstr "Renommer la liste de contrôle"
 #: app/templates/control_lists/email/contact.html:5
 #, python-format
 msgid ""
-"This email has been sent by %(name)s (%(email)s) to every administrators of "
-"the control list <a href=\"%(url)s\">%(title)s</a>"
+"This email has been sent by %(name)s (%(email)s) to every administrators "
+"of the control list <a href=\"%(url)s\">%(title)s</a>"
 msgstr ""
 "Ce message a été envoyé par %(name)s (%(email)s) à tous les "
 "administrateur·ices de la liste de contrôle <a "
@@ -1298,8 +1337,8 @@ msgstr ""
 #: app/templates/control_lists/email/contact.txt:5
 #, python-format
 msgid ""
-"This email has been sent by %(name)s <%(email)s> to every administrators of "
-"the control list %(title)s ( %(url)s )"
+"This email has been sent by %(name)s <%(email)s> to every administrators "
+"of the control list %(title)s ( %(url)s )"
 msgstr ""
 "Ce message a été envoyé par %(name)s <%(email)s> à tous les "
 "administrateur·ices de la liste de contrôle %(title)s ( %(url)s )"
@@ -1369,7 +1408,8 @@ msgid "Corpora"
 msgstr "Corpus"
 
 #: app/templates/macros/dashboard_macros.html:142
-#: app/templates/macros/nav_macros.html:90 app/templates/main/corpus_new.html:239
+#: app/templates/macros/nav_macros.html:90
+#: app/templates/main/corpus_new.html:239
 #: app/templates/main/user_control_lists.html:7
 msgid "Control Lists"
 msgstr "Listes de contrôle"
@@ -1384,7 +1424,9 @@ msgstr "Consulter et gérer les utilisateur·ices de la liste de contrôle"
 
 #: app/templates/macros/dashboard_macros.html:171
 msgid "Add or remove control list access to users"
-msgstr "Ajouter ou retirer l'accès à la liste de contrôle pour des utilisateur·ices"
+msgstr ""
+"Ajouter ou retirer l'accès à la liste de contrôle pour des "
+"utilisateur·ices"
 
 #: app/templates/macros/dashboard_macros.html:175
 msgid "View corpus users"
@@ -1403,8 +1445,8 @@ msgstr "Consulter les utilisateur·ices de la liste de contrôle"
 #: app/templates/macros/dashboard_macros.html:179
 msgid "Only control list owners can manage user accesses"
 msgstr ""
-"Seul·es les propriétaires de la liste de contrôle peuvent gérer les accès "
-"des utilisateur·ices"
+"Seul·es les propriétaires de la liste de contrôle peuvent gérer les accès"
+" des utilisateur·ices"
 
 #: app/templates/macros/dashboard_macros.html:194
 msgid "Owner"
@@ -1416,19 +1458,19 @@ msgstr "Donner accès à un·e utilisateur·ice"
 
 #: app/templates/macros/dashboard_macros.html:236
 msgid ""
-"The user will be able to use the post-correction tools but also grant and "
-"remove accesses to this corpus"
+"The user will be able to use the post-correction tools but also grant and"
+" remove accesses to this corpus"
 msgstr ""
-"L'utilisateur·ice pourra utiliser les outils de post-correction, mais aussi "
-"donner et retirer des accès à ce corpus"
+"L'utilisateur·ice pourra utiliser les outils de post-correction, mais "
+"aussi donner et retirer des accès à ce corpus"
 
 #: app/templates/macros/dashboard_macros.html:238
 msgid ""
-"The user will be able to use the post-correction tools but also grant and "
-"remove accesses to this control list"
+"The user will be able to use the post-correction tools but also grant and"
+" remove accesses to this control list"
 msgstr ""
-"L'utilisateur·ice pourra utiliser les outils de post-correction, mais aussi "
-"donner et retirer des accès à cette liste de contrôle"
+"L'utilisateur·ice pourra utiliser les outils de post-correction, mais "
+"aussi donner et retirer des accès à cette liste de contrôle"
 
 #: app/templates/macros/dashboard_macros.html:257
 msgid "Save modifications"
@@ -1437,7 +1479,8 @@ msgstr "Enregistrer les modifications"
 #: app/templates/macros/header_macros.html:2
 #: app/templates/macros/nav_macros.html:200
 #: app/templates/main/corpus_edit_allowed_values.html:5
-#: app/templates/main/corpus_info.html:5 app/templates/main/tokens_add_row.html:8
+#: app/templates/main/corpus_info.html:5
+#: app/templates/main/tokens_add_row.html:8
 #: app/templates/main/tokens_correct.html:11
 #: app/templates/main/tokens_correct_unallowed.html:11
 #: app/templates/main/tokens_del_row.html:8
@@ -1452,8 +1495,8 @@ msgstr "Enregistrer les modifications"
 msgid "Corpus"
 msgstr "Corpus"
 
-#: app/templates/macros/nav_macros.html:25 app/templates/main/corpus_list.html:14
-#: app/templates/main/dashboard.html:9
+#: app/templates/macros/nav_macros.html:25
+#: app/templates/main/corpus_list.html:14 app/templates/main/dashboard.html:9
 #: app/templates/main/dashboard_control_lists_table.html:10
 #: app/templates/main/dashboard_corpus_table.html:10
 #: app/templates/main/dashboard_pending_corpora.html:10
@@ -1472,11 +1515,13 @@ msgstr "Se connecter"
 msgid "Toggle navigation"
 msgstr "Afficher/masquer la navigation"
 
-#: app/templates/macros/nav_macros.html:62 app/templates/main/corpus_list.html:7
+#: app/templates/macros/nav_macros.html:62
+#: app/templates/main/corpus_list.html:7
 msgid "My Corpora"
 msgstr "Mes corpus"
 
-#: app/templates/macros/nav_macros.html:65 app/templates/main/corpus_list.html:10
+#: app/templates/macros/nav_macros.html:65
+#: app/templates/main/corpus_list.html:10
 msgid "New Corpus"
 msgstr "Nouveau corpus"
 
@@ -1538,8 +1583,8 @@ msgstr "Préférences"
 msgid "Manage who can access this corpus"
 msgstr "Gérer qui peut accéder à ce corpus"
 
-#: app/templates/macros/nav_macros.html:209 app/templates/main/corpus_list.html:30
-#: app/templates/main/dashboard.html:14
+#: app/templates/macros/nav_macros.html:209
+#: app/templates/main/corpus_list.html:30 app/templates/main/dashboard.html:14
 #: app/templates/main/dashboard_corpus_table.html:28
 msgid "Users"
 msgstr "Utilisateur·ices"
@@ -1549,7 +1594,7 @@ msgid "Edit values in the control list"
 msgstr "Modifier les valeurs de la liste de contrôle"
 
 #: app/templates/macros/nav_macros.html:218
-#: app/templates/macros/tokens_macros.html:455
+#: app/templates/macros/tokens_macros.html:453
 msgid "Edit"
 msgstr "Modifier"
 
@@ -1621,7 +1666,8 @@ msgstr "Rechercher"
 msgid "Export annotations"
 msgstr "Exporter les annotations"
 
-#: app/templates/macros/nav_macros.html:253 app/templates/main/corpus_list.html:35
+#: app/templates/macros/nav_macros.html:253
+#: app/templates/main/corpus_list.html:35
 #: app/templates/main/dashboard_corpus_table.html:32
 msgid "Export"
 msgstr "Exporter"
@@ -1694,15 +1740,15 @@ msgid ""
 "An error occured. Contact the administrator\n"
 "        with all the information you can so they can replicate your error."
 msgstr ""
-"Une erreur s'est produite. Contactez l'administrateur·ice en fournissant un "
-"maximum d'informations pour permettre de reproduire l'erreur."
+"Une erreur s'est produite. Contactez l'administrateur·ice en fournissant "
+"un maximum d'informations pour permettre de reproduire l'erreur."
 
 #: app/templates/macros/tokens_macros.html:32
 msgid "Id"
 msgstr "Id"
 
 #: app/templates/macros/tokens_macros.html:34
-#: app/templates/macros/tokens_macros.html:512
+#: app/templates/macros/tokens_macros.html:510
 #: app/templates/main/tokens_add_row.html:14
 #: app/templates/main/tokens_del_row.html:14
 #: app/templates/main/tokens_edit_form.html:14
@@ -1712,8 +1758,8 @@ msgid "Form"
 msgstr "Forme"
 
 #: app/templates/macros/tokens_macros.html:49
-#: app/templates/macros/tokens_macros.html:456
-#: app/templates/macros/tokens_macros.html:522
+#: app/templates/macros/tokens_macros.html:454
+#: app/templates/macros/tokens_macros.html:520
 #: app/templates/main/tokens_add_row.html:15
 #: app/templates/main/tokens_del_row.html:15
 #: app/templates/main/tokens_edit_form.html:15
@@ -1723,7 +1769,7 @@ msgid "Context"
 msgstr "Contexte"
 
 #: app/templates/macros/tokens_macros.html:50
-#: app/templates/macros/tokens_macros.html:469
+#: app/templates/macros/tokens_macros.html:467
 msgid "Similar"
 msgstr "Similaires"
 
@@ -1747,47 +1793,47 @@ msgstr "Ajouter un token après celui-ci"
 msgid "Set as bookmark"
 msgstr "Définir comme marque-page"
 
-#: app/templates/macros/tokens_macros.html:380
+#: app/templates/macros/tokens_macros.html:378
 msgid "Add <code>$val$</code> to custom dictionary of <em>$key$</em>"
 msgstr "Ajouter <code>$val$</code> au dictionnaire personnalisé de <em>$key$</em>"
 
-#: app/templates/macros/tokens_macros.html:454
+#: app/templates/macros/tokens_macros.html:452
 #: app/templates/main/tokens_edit_history.html:11
 #: app/templates/main/tokens_similar_to_record.html:19
 msgid "User"
 msgstr "Utilisateur·ice"
 
-#: app/templates/macros/tokens_macros.html:458
+#: app/templates/macros/tokens_macros.html:456
 #: app/templates/main/tokens_similar_to_record.html:30
 msgid "Old Lemma"
 msgstr "Ancien lemme"
 
-#: app/templates/macros/tokens_macros.html:459
+#: app/templates/macros/tokens_macros.html:457
 #: app/templates/main/tokens_similar_to_record.html:31
 msgid "Corr Lemma"
 msgstr "Lemme corrigé"
 
-#: app/templates/macros/tokens_macros.html:462
+#: app/templates/macros/tokens_macros.html:460
 #: app/templates/main/tokens_similar_to_record.html:34
 msgid "Previous POS"
 msgstr "POS précédente"
 
-#: app/templates/macros/tokens_macros.html:463
+#: app/templates/macros/tokens_macros.html:461
 #: app/templates/main/tokens_similar_to_record.html:35
 msgid "Actual POS"
 msgstr "POS actuelle"
 
-#: app/templates/macros/tokens_macros.html:466
+#: app/templates/macros/tokens_macros.html:464
 #: app/templates/main/tokens_similar_to_record.html:38
 msgid "Previous Morph"
 msgstr "Morphologie précédente"
 
-#: app/templates/macros/tokens_macros.html:467
+#: app/templates/macros/tokens_macros.html:465
 #: app/templates/main/tokens_similar_to_record.html:39
 msgid "Actual Morph"
 msgstr "Morphologie actuelle"
 
-#: app/templates/macros/tokens_macros.html:520
+#: app/templates/macros/tokens_macros.html:518
 #: app/templates/main/corpus_custom_dictionary.html:27
 #: app/templates/main/tokens_similar_to_token.html:27
 #: app/templates/main/tokens_similar_to_token.html:37
@@ -1795,7 +1841,8 @@ msgstr "Morphologie actuelle"
 msgid "Morph"
 msgstr "Morphologie"
 
-#: app/templates/macros/upload_text.html:4 app/templates/macros/upload_text.html:8
+#: app/templates/macros/upload_text.html:4
+#: app/templates/macros/upload_text.html:8
 msgid "Text file"
 msgstr "Fichier texte"
 
@@ -1842,9 +1889,9 @@ msgid ""
 "                    can be given after a tabulation (4 spaces are "
 "automatically transformed into tabulation). eg."
 msgstr ""
-"Liste de morphologies supplémentaires pour ce corpus. Une par ligne ; une "
-"version lisible du code peut être donnée après une tabulation (4 espaces "
-"sont automatiquement transformés en tabulation). P. ex."
+"Liste de morphologies supplémentaires pour ce corpus. Une par ligne ; une"
+" version lisible du code peut être donnée après une tabulation (4 espaces"
+" sont automatiquement transformés en tabulation). P. ex."
 
 #: app/templates/main/corpus_custom_dictionary.html:37
 msgid "Morph=MyMorph    My human readable morph"
@@ -1861,8 +1908,8 @@ msgstr "MaPos,MaPos2"
 #: app/templates/main/corpus_delete.html:15
 #, python-format
 msgid ""
-"Once you have deleted the corpus, we won't have any backup. You cannot go "
-"back once it's done ! If you want to feel safer, go <a "
+"Once you have deleted the corpus, we won't have any backup. You cannot go"
+" back once it's done ! If you want to feel safer, go <a "
 "href=\"%(export_url)s\">export the corpus.</a>"
 msgstr ""
 "Une fois le corpus supprimé, nous n'en aurons aucune sauvegarde. Il sera "
@@ -1872,8 +1919,8 @@ msgstr ""
 #: app/templates/main/corpus_delete.html:16
 #, python-format
 msgid ""
-"The name of your corpus is <code>%(name)s</code>. Copy here the name of your"
-" corpus to confirm its deletion."
+"The name of your corpus is <code>%(name)s</code>. Copy here the name of "
+"your corpus to confirm its deletion."
 msgstr ""
 "Le nom de votre corpus est <code>%(name)s</code>. Recopiez ici le nom de "
 "votre corpus pour confirmer sa suppression."
@@ -1921,8 +1968,8 @@ msgid ""
 "lemma were correct from lemmatization. It means you corrected %(count)s "
 "lemma."
 msgstr ""
-"des lemmes étaient corrects après la lemmatisation. Cela signifie que vous "
-"avez corrigé %(count)s lemmes."
+"des lemmes étaient corrects après la lemmatisation. Cela signifie que "
+"vous avez corrigé %(count)s lemmes."
 
 #: app/templates/main/corpus_info.html:79
 #, python-format
@@ -1930,8 +1977,8 @@ msgid ""
 "morphologies were correct from lemmatization. It means you corrected "
 "%(count)s morphologies."
 msgstr ""
-"des morphologies étaient correctes après la lemmatisation. Cela signifie que"
-" vous avez corrigé %(count)s morphologies."
+"des morphologies étaient correctes après la lemmatisation. Cela signifie "
+"que vous avez corrigé %(count)s morphologies."
 
 #: app/templates/main/corpus_info.html:102
 #, python-format
@@ -1956,17 +2003,20 @@ msgstr "Nombre de corrections à afficher"
 msgid "See more"
 msgstr "Voir plus"
 
-#: app/templates/main/corpus_info.html:131 app/templates/main/corpus_info.html:144
+#: app/templates/main/corpus_info.html:131
+#: app/templates/main/corpus_info.html:144
 #: app/templates/main/corpus_info.html:157
 msgid "Count"
 msgstr "Nombre"
 
-#: app/templates/main/corpus_info.html:131 app/templates/main/corpus_info.html:144
+#: app/templates/main/corpus_info.html:131
+#: app/templates/main/corpus_info.html:144
 #: app/templates/main/corpus_info.html:157
 msgid "Corrected"
 msgstr "Corrigé"
 
-#: app/templates/main/corpus_info.html:131 app/templates/main/corpus_info.html:144
+#: app/templates/main/corpus_info.html:131
+#: app/templates/main/corpus_info.html:144
 #: app/templates/main/corpus_info.html:157
 msgid "Original"
 msgstr "Original"
@@ -2054,7 +2104,9 @@ msgstr "Token délimiteur"
 
 #: app/templates/main/corpus_new.html:30
 msgid "[Optional] A specific token that is used as a delimiter between passages."
-msgstr "[Facultatif] Un token spécifique utilisé comme délimiteur entre les passages."
+msgstr ""
+"[Facultatif] Un token spécifique utilisé comme délimiteur entre les "
+"passages."
 
 #: app/templates/main/corpus_new.html:34
 #: app/templates/main/corpus_preferences.html:64
@@ -2095,8 +2147,9 @@ msgid ""
 "The TSV must have a \"form\" column (also accepted: \"token\" or "
 "\"tokens\"). Other columns (lemma, POS, morph…) are optional."
 msgstr ""
-"Le TSV doit avoir une colonne « form » (« token » ou « tokens » sont aussi "
-"acceptés). Les autres colonnes (lemma, POS, morph…) sont facultatives."
+"Le TSV doit avoir une colonne « form » (« token » ou « tokens » sont "
+"aussi acceptés). Les autres colonnes (lemma, POS, morph…) sont "
+"facultatives."
 
 #: app/templates/main/corpus_new.html:79
 msgid "Example:"
@@ -2164,15 +2217,15 @@ msgstr "Texte brut"
 
 #: app/templates/main/corpus_new.html:164
 msgid ""
-"Paste a TEI snippet containing &lt;w&gt; and &lt;pc&gt; elements. Attributes"
-" <code>xml:id</code> on those elements become <code>token_reference</code> "
-"values. Elements must carry text content only — no annotation attributes "
-"(lemma, pos, msd…)."
+"Paste a TEI snippet containing &lt;w&gt; and &lt;pc&gt; elements. "
+"Attributes <code>xml:id</code> on those elements become "
+"<code>token_reference</code> values. Elements must carry text content "
+"only — no annotation attributes (lemma, pos, msd…)."
 msgstr ""
-"Collez un extrait TEI contenant des éléments &lt;w&gt; et &lt;pc&gt;. Les "
-"attributs <code>xml:id</code> de ces éléments deviennent des valeurs "
-"<code>token_reference</code>. Les éléments ne doivent porter que du texte — "
-"aucun attribut d'annotation (lemma, pos, msd…)."
+"Collez un extrait TEI contenant des éléments &lt;w&gt; et &lt;pc&gt;. Les"
+" attributs <code>xml:id</code> de ces éléments deviennent des valeurs "
+"<code>token_reference</code>. Les éléments ne doivent porter que du texte"
+" — aucun attribut d'annotation (lemma, pos, msd…)."
 
 #: app/templates/main/corpus_new.html:171
 msgid "Upload file"
@@ -2224,7 +2277,9 @@ msgid "Resulting tokens (TSV)"
 msgstr "Tokens obtenus (TSV)"
 
 #: app/templates/main/corpus_new.html:228
-msgid "This is what will be saved. Choices 2 and 3 above populate it automatically."
+msgid ""
+"This is what will be saved. Choices 2 and 3 above populate it "
+"automatically."
 msgstr ""
 "C'est ce qui sera enregistré. Les choix 2 et 3 ci-dessus le remplissent "
 "automatiquement."
@@ -2235,15 +2290,15 @@ msgstr "Utiliser une liste de contrôle existante"
 
 #: app/templates/main/corpus_new.html:249
 msgid ""
-"By using shared control lists, you ensure that you stick to accepted values "
-"in\n"
-"                    the academic community. You will be able to propose new "
-"values to the administrators of control lists."
+"By using shared control lists, you ensure that you stick to accepted "
+"values in\n"
+"                    the academic community. You will be able to propose "
+"new values to the administrators of control lists."
 msgstr ""
 "En utilisant des listes de contrôle partagées, vous vous assurez de "
-"respecter les valeurs acceptées par la communauté scientifique. Vous pourrez"
-" proposer de nouvelles valeurs aux administrateur·ices des listes de "
-"contrôle."
+"respecter les valeurs acceptées par la communauté scientifique. Vous "
+"pourrez proposer de nouvelles valeurs aux administrateur·ices des listes "
+"de contrôle."
 
 #: app/templates/main/corpus_new.html:272
 msgid "Write your own"
@@ -2253,16 +2308,16 @@ msgstr "Écrire la vôtre"
 msgid ""
 "In case the configurations provided do not fit your need, you can create "
 "your own configuration.\n"
-"                    You will be able to share it with collaborators, propose"
-" it as a canon setting for the whole base of users.\n"
-"                    You can also later add bibliographic information about "
-"your settings."
+"                    You will be able to share it with collaborators, "
+"propose it as a canon setting for the whole base of users.\n"
+"                    You can also later add bibliographic information "
+"about your settings."
 msgstr ""
 "Si les configurations proposées ne conviennent pas à votre besoin, vous "
-"pouvez créer votre propre configuration. Vous pourrez la partager avec des "
-"collaborateur·ices ou la proposer comme configuration de référence pour "
-"l'ensemble des utilisateur·ices. Vous pourrez aussi ajouter plus tard des "
-"informations bibliographiques sur vos paramètres."
+"pouvez créer votre propre configuration. Vous pourrez la partager avec "
+"des collaborateur·ices ou la proposer comme configuration de référence "
+"pour l'ensemble des utilisateur·ices. Vous pourrez aussi ajouter plus "
+"tard des informations bibliographiques sur vos paramètres."
 
 #: app/templates/main/corpus_new.html:281
 msgid "Load a configuration"
@@ -2388,7 +2443,9 @@ msgstr "Un problème est survenu lors du chargement de"
 msgid ""
 "[Optional] A specific token that is used as a delimiter\n"
 "                    between passages."
-msgstr "[Facultatif] Un token spécifique utilisé comme délimiteur entre les passages."
+msgstr ""
+"[Facultatif] Un token spécifique utilisé comme délimiteur entre les "
+"passages."
 
 #: app/templates/main/dashboard.html:8
 msgid "Admin Dashboard"
@@ -2447,12 +2504,12 @@ msgstr "Corpus en attente"
 #: app/templates/main/dashboard_pending_corpora.html:14
 #, python-format
 msgid ""
-"Corpora stuck in <em>pending</em> state — token upload was started but never"
-" completed. Rows older than %(hours)s hours are highlighted."
+"Corpora stuck in <em>pending</em> state — token upload was started but "
+"never completed. Rows older than %(hours)s hours are highlighted."
 msgstr ""
-"Corpus bloqués à l'état <em>en attente</em> — le téléversement des tokens a "
-"démarré mais ne s'est jamais terminé. Les lignes de plus de %(hours)s heures"
-" sont mises en évidence."
+"Corpus bloqués à l'état <em>en attente</em> — le téléversement des tokens"
+" a démarré mais ne s'est jamais terminé. Les lignes de plus de %(hours)s "
+"heures sont mises en évidence."
 
 #: app/templates/main/dashboard_pending_corpora.html:18
 msgid "No pending corpora."
@@ -2492,14 +2549,14 @@ msgid ""
 "Pyrrha is a simple Python Flask WebApp to fasten the post-correction of "
 "lemmatized and morpho-syntactic tagged corpora."
 msgstr ""
-"Pyrrha est une application web Python Flask simple pour accélérer la post-"
-"correction de corpus lemmatisés et étiquetés morpho-syntaxiquement."
+"Pyrrha est une application web Python Flask simple pour accélérer la "
+"post-correction de corpus lemmatisés et étiquetés morpho-syntaxiquement."
 
 #: app/templates/main/index.html:7
 msgid ""
 "It is under active development at the <a "
-"href=\"http://www.chartes.psl.eu\">École Nationale des Chartes</a> and can "
-"be found on <a href=\"https://github.com/hipster-"
+"href=\"http://www.chartes.psl.eu\">École Nationale des Chartes</a> and "
+"can be found on <a href=\"https://github.com/hipster-"
 "philology/pyrrha\">github</a>."
 msgstr ""
 "Elle est en développement actif à l'<a "
@@ -2512,8 +2569,8 @@ msgid ""
 "To cite it in a paper, please use the information available on <a "
 "href=\"https://doi.org/10.5281/zenodo.2325427\">Zenodo</a>"
 msgstr ""
-"Pour la citer dans une publication, utilisez les informations disponibles "
-"sur <a href=\"https://doi.org/10.5281/zenodo.2325427\">Zenodo</a>"
+"Pour la citer dans une publication, utilisez les informations disponibles"
+" sur <a href=\"https://doi.org/10.5281/zenodo.2325427\">Zenodo</a>"
 
 #: app/templates/main/tokens_add_row.html:8
 msgid "Add a token"
