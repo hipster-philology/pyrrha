@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pyrrha 5.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 11:25+0100\n"
+"POT-Creation-Date: 2026-11-30 11:36+0100\n"
 "PO-Revision-Date: 2026-10-04 10:43+0200\n"
 "Last-Translator: Pyrrha contributors\n"
 "Language: fr\n"
@@ -989,8 +989,8 @@ msgid "Submit"
 msgstr "Envoyer"
 
 #: app/templates/control_lists/ignore_filter.html:8
-msgid "Change the filters for Control List"
-msgstr "Modifier les filtres de la liste de contrôle"
+msgid "Advanced settings for Control List"
+msgstr "Paramètres avancés de la liste de contrôle"
 
 #: app/templates/control_lists/ignore_filter.html:13
 msgid ""
@@ -1086,10 +1086,10 @@ msgid ""
 "control list, and the annotation table lets you edit each part as a sub-"
 "token."
 msgstr ""
-"Laisser vide pour désactiver. Si renseigné (par ex. <code>+</code>), un lemme, "
-"un POS ou une morphologie tel que <code>de+le</code> est valide si chacune de "
-"ses parties figure dans la liste de contrôle, et le tableau d'annotation "
-"permet d'éditer chaque partie comme un sous-token."
+"Laisser vide pour désactiver. Si renseigné (par ex. <code>+</code>), un "
+"lemme, un POS ou une morphologie tel que <code>de+le</code> est valide si"
+" chacune de ses parties figure dans la liste de contrôle, et le tableau "
+"d'annotation permet d'éditer chaque partie comme un sous-token."
 
 #: app/templates/control_lists/information_edit.html:7
 #, python-format
@@ -1172,8 +1172,8 @@ msgid "Edit informations"
 msgstr "Modifier les informations"
 
 #: app/templates/control_lists/macros.html:21
-msgid "Ignore values"
-msgstr "Valeurs ignorées"
+msgid "Advanced settings"
+msgstr "Paramètres avancés"
 
 #: app/templates/control_lists/macros.html:25
 msgid "Others"
@@ -2739,4 +2739,10 @@ msgstr "Token d'origine"
 #: app/templates/main/tokens_similar_to_token.html:66
 msgid "Similar matching"
 msgstr "Correspondances similaires"
+
+#~ msgid "Change the filters for Control List"
+#~ msgstr "Modifier les filtres de la liste de contrôle"
+
+#~ msgid "Ignore values"
+#~ msgstr "Valeurs ignorées"
 

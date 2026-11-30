@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 11:25+0100\n"
+"POT-Creation-Date: 2026-11-30 11:36+0100\n"
 "PO-Revision-Date: 2022-06-30 14:23+0000\n"
 "Last-Translator: Tashi Dhondup <dhonduptiger658@gmail.com>, 2022\n"
 "Language: bo_CN\n"
@@ -956,8 +956,9 @@ msgid "Submit"
 msgstr "འབུལ་སྤྲོད།"
 
 #: app/templates/control_lists/ignore_filter.html:8
-msgid "Change the filters for Control List"
-msgstr ""
+#, fuzzy
+msgid "Advanced settings for Control List"
+msgstr "ད་སྔ་ཡོད་བསྡད་པའི་སྟངས་འཛིན་ཐོ་གཞུང་ཞིག་བཀོལ་སྤྱོད་བྱེད།"
 
 #: app/templates/control_lists/ignore_filter.html:13
 msgid ""
@@ -1116,8 +1117,9 @@ msgid "Edit informations"
 msgstr "གནས་ཚུལ་རྩོམ་སྒྲིག་བྱེད།"
 
 #: app/templates/control_lists/macros.html:21
-msgid "Ignore values"
-msgstr ""
+#, fuzzy
+msgid "Advanced settings"
+msgstr "ཁ་བྱང་གི་རིགས།"
 
 #: app/templates/control_lists/macros.html:25
 msgid "Others"
@@ -2866,5 +2868,11 @@ msgstr "འདྲ་ཤས་ཆེ་བ་རྣམས་ནི།"
 #~ msgstr ""
 
 #~ msgid "To set your password, please"
+#~ msgstr ""
+
+#~ msgid "Change the filters for Control List"
+#~ msgstr ""
+
+#~ msgid "Ignore values"
 #~ msgstr ""
 
