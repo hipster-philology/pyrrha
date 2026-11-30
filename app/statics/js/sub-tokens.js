@@ -8,11 +8,20 @@
 
   const COLUMNS = ['lemma', 'POS', 'morph'];
 
-  /** "de+le" -> ["de", "le"]. Parts are trimmed, empty parts are kept so columns stay index-aligned. */
+  // Punctuation-only and numeric values ("." or "1.2") are single values, whatever the separator
+  const NOT_COMPOUND = /^(?:[^\p{L}\p{N}_\s]+|\d+(?:[.,]\d+)*)$/u;
+
+  /**
+   * "de+le" -> ["de", "le"]. Parts are trimmed and empty parts are kept so columns stay index-aligned.
+   * Single values are never split: it takes at least two non-empty parts to be a compound, and
+   * punctuation-only or numeric values are always single.
+   */
   function splitParts(value, sep) {
     if (value === null || value === undefined || value === '') return [];
-    if (!sep) return [String(value)];
-    return String(value).split(sep).map(p => p.trim());
+    const text = String(value);
+    if (!sep || NOT_COMPOUND.test(text.trim())) return [text];
+    const parts = text.split(sep).map(p => p.trim());
+    return parts.filter(Boolean).length > 1 ? parts : [text];
   }
 
   /** ["de", "le", ""] -> "de+le". Trailing empty parts are dropped. */
@@ -27,20 +36,25 @@
     return splitParts(value, sep).length;
   }
 
+  /** Displayed columns that have a separator: those are edited part by part. */
+  function splitColumns(seps, visible) {
+    return (visible || COLUMNS).filter(c => COLUMNS.includes(c) && seps && seps[c]);
+  }
+
   /**
    * Build the sub-token rows from the column values.
    * @param {{lemma?: string, POS?: string, morph?: string}} values
-   * @param {string} sep
-   * @param {string[]} columns columns that are displayed
+   * @param {{lemma?: string, POS?: string, morph?: string}} seps separator of each column
+   * @param {string[]} columns columns to split (see splitColumns)
    * @param {number} [minRows] minimum number of rows (e.g. 2 when the user just asked for a split)
    * @returns {Array<{lemma: string, POS: string, morph: string}>}
    */
-  function buildRows(values, sep, columns, minRows) {
+  function buildRows(values, seps, columns, minRows) {
     const cols = columns || COLUMNS;
     const parts = {};
     let n = minRows || 1;
     cols.forEach(c => {
-      parts[c] = splitParts(values[c], sep);
+      parts[c] = splitParts(values[c], seps[c]);
       n = Math.max(n, parts[c].length);
     });
     const rows = [];
@@ -52,18 +66,18 @@
     return rows;
   }
 
-  /** Inverse of buildRows: one joined string per displayed column. */
-  function composeRows(rows, sep, columns) {
+  /** Inverse of buildRows: one joined string per split column. */
+  function composeRows(rows, seps, columns) {
     const out = {};
-    (columns || COLUMNS).forEach(c => { out[c] = joinParts(rows.map(r => r[c]), sep); });
+    (columns || COLUMNS).forEach(c => { out[c] = joinParts(rows.map(r => r[c]), seps[c]); });
     return out;
   }
 
-  /** Columns whose number of non-trailing-empty parts differs from the others (only filled columns count). */
-  function partCountMismatch(values, sep, columns) {
+  /** Split columns whose number of parts differs from the others (only filled columns count). */
+  function partCountMismatch(values, seps, columns) {
     const counts = {};
     (columns || COLUMNS).forEach(c => {
-      const n = joinParts(splitParts(values[c], sep), sep) ? splitParts(values[c], sep).length : 0;
+      const n = splitParts(values[c], seps[c]).length;
       if (n > 0) counts[c] = n;
     });
     const distinct = new Set(Object.values(counts));
@@ -82,7 +96,7 @@
     return rows.filter((_, i) => i !== index);
   }
 
-  const api = { COLUMNS, splitParts, joinParts, countParts, buildRows, composeRows, partCountMismatch, moveRow, removeRow };
+  const api = { COLUMNS, splitParts, joinParts, countParts, splitColumns, buildRows, composeRows, partCountMismatch, moveRow, removeRow };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PyrrhaSubTokens = api;
 })(typeof window !== 'undefined' ? window : this);

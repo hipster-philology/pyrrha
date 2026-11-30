@@ -402,7 +402,8 @@ def ignore_terms_filter(control_list_id, control_list):
         control_list.filter_metadata = 'metadata' in filtered_filter
         control_list.filter_numeral = 'numeral' in filtered_filter
         control_list.filter_ignore = 'ignore' in filtered_filter
-        control_list.sub_separator = (request.form.get("sub_separator") or "").strip()[:8] or None
+        for field in ("sub_separator_lemma", "sub_separator_pos", "sub_separator_morph"):
+            setattr(control_list, field, (request.form.get(field) or "").strip()[:8] or None)
         db.session.add(control_list)
         db.session.commit()
 

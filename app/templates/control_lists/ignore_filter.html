@@ -64,12 +64,23 @@
             </div>
 
             <div class="form-group mb-3">
-                <label class="font-weight-bold" for="sub_separator">{{ _('Sub-element separator') }}</label>
-                <input class="form-control" style="max-width: 8rem" type="text" name="sub_separator" id="sub_separator"
-                    maxlength="8" placeholder="+" value="{{ control_list.sub_separator or '' }}">
-                <small class="form-text text-muted">
-                    {{ _('Leave empty to disable. When set (e.g. <code>+</code>), a lemma, POS or morph such as <code>de+le</code> is valid if each of its parts is in the control list, and the annotation table lets you edit each part as a sub-token.') | safe }}
+                <div class="font-weight-bold">{{ _('Sub-element separators') }}</div>
+                <small class="form-text text-muted mb-2">
+                    {{ _('A lemma, POS or morph such as <code>de+le</code> (for the token <em>du</em>) is read as several sub-tokens: it is valid if each of its parts is in the control list, and the annotation table lets you edit each part. Parts are aligned across columns: the first lemma, POS and morph describe the first sub-token. A value that is itself in the control list, or made only of punctuation or digits, is never split. Leave a column empty to never split it.') | safe }}
                 </small>
+                <div class="form-row">
+                    {% for field, label, value in [
+                        ('sub_separator_lemma', _('Lemma'), control_list.sub_separator_lemma),
+                        ('sub_separator_pos', _('POS'), control_list.sub_separator_pos),
+                        ('sub_separator_morph', _('Morph'), control_list.sub_separator_morph)
+                    ] %}
+                    <div class="col-auto">
+                        <label for="{{ field }}" class="mb-0"><small>{{ label }}</small></label>
+                        <input class="form-control" style="width: 6rem" type="text" name="{{ field }}" id="{{ field }}"
+                            maxlength="8" value="{{ value or '' }}">
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
 
             <button type="submit" id="submit" class="btn btn-primary">{{ _('Submit') }}</button>

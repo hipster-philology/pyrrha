@@ -375,15 +375,21 @@ class Corpus(db.Model):
 
         query = db.session.query(WordToken).filter(db.and_(*list_darguments))
 
-        if current_controlList and current_controlList.sub_separator:
-            # Values made of known sub-elements ("de+le") are valid: SQL cannot split them, so we
-            #  only keep the distinct values that remain unknown once split.
-            candidates = [row[0] for row in query.with_entities(prop).distinct()]
-            invalid = self._unknown_after_split(allowed_type, cls, [c for c in candidates if c is not None])
-            conditions = [prop.in_(invalid[i:i + 500]) for i in range(0, len(invalid), 500)]
-            if None in candidates:  # NULLs were part of the base query and cannot be explained by sub-elements
-                conditions.append(prop.is_(None))
-            query = query.filter(db.or_(*conditions) if conditions else db.false())
+        separator = current_controlList.separator_for(allowed_type) if current_controlList else None
+        if separator:
+            # Values made of known sub-elements ("de+le") are valid: SQL cannot split them, so we only look
+            #  at the distinct values holding the separator and drop the ones explained by known parts.
+            candidates = [
+                row[0] for row in query.filter(prop.contains(separator, autoescape=True))
+                .with_entities(prop).distinct()
+            ]
+            invalid = set(self._unknown_after_split(allowed_type, cls, candidates))
+            explained = [value for value in candidates if value not in invalid]
+            if explained:
+                query = query.filter(db.or_(
+                    prop.is_(None),
+                    db.and_(*[prop.notin_(explained[i:i + 500]) for i in range(0, len(explained), 500)])
+                ))
 
         return query.order_by(WordToken.order_id)
 
@@ -396,7 +402,7 @@ class Corpus(db.Model):
         :return: Values that cannot be explained by allowed or custom dictionary sub-elements
         """
         control_list = self.control_lists
-        parts_by_value = {value: control_list.split_value(value) for value in values}
+        parts_by_value = {value: control_list.split_value(value, allowed_type) for value in values}
         all_parts = sorted({part for parts in parts_by_value.values() for part in parts})
 
         known = set()
@@ -1266,8 +1272,8 @@ class WordToken(db.Model):
             """ Whole value is known, or, if the control list has a separator, every part of it is """
             if is_known(category, value):
                 return True
-            if current_controlList and current_controlList.sub_separator:
-                parts = current_controlList.split_value(value)
+            if current_controlList and current_controlList.separator_for(category):
+                parts = current_controlList.split_value(value, category)
                 return len(parts) > 1 and all(is_known(category, part) for part in parts)
             return False
 

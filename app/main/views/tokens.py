@@ -33,19 +33,22 @@ def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
         "review": url_for("main.tokens_mark_review", corpus_id=corpus.id, token_id=0)[:-1],  # strips trailing 0
         "similar_record": url_for("main.tokens_similar_to_record", corpus_id=corpus.id, record_id=0)[:-1],
         "custom_dict": url_for("main.corpus_custom_dictionary", corpus_id=corpus.id),
-        "sub_separator": corpus.control_lists.sub_separator if corpus.control_lists else None,
+        "sub_separators": corpus.control_lists.sub_separators if corpus.control_lists else {},
         "autocomplete": {
             "lemma": {
                 "allowed": corpus.allowed_search_route("lemma"),
-                "custom": corpus.custom_dictionary_search_route("lemma")
+                "custom": corpus.custom_dictionary_search_route("lemma"),
+                "controlled": bool(corpus.control_lists and corpus.control_lists.has_list("lemma"))
             },
             "POS": {
                 "allowed": corpus.allowed_search_route("POS"),
-                "custom": corpus.custom_dictionary_search_route("POS")
+                "custom": corpus.custom_dictionary_search_route("POS"),
+                "controlled": bool(corpus.control_lists and corpus.control_lists.has_list("POS"))
             },
             "morph": {
                 "allowed": corpus.allowed_search_route("morph"),
-                "custom": corpus.custom_dictionary_search_route("morph")
+                "custom": corpus.custom_dictionary_search_route("morph"),
+                "controlled": bool(corpus.control_lists and corpus.control_lists.has_list("morph"))
             },
             "gloss": {
                 "allowed": url_for("main.gloss_search_value_api", corpus_id=corpus.id),

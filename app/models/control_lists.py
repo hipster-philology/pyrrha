@@ -50,8 +50,15 @@ class ControlLists(db.Model):
     filter_numeral = db.Column(db.Boolean, unique=False, default=False)
     filter_metadata = db.Column(db.Boolean, unique=False, default=False)
     filter_ignore = db.Column(db.Boolean, unique=False, default=False)
-    # When set (e.g. "+"), lemma/POS/morph values such as "de+le" are validated part by part
-    sub_separator = db.Column(db.String(8), nullable=True)
+    # Sub-element separators, per column: "de+le" is lemma "de" + lemma "le". New control lists start with
+    #  the defaults below; an empty value means that column is never split.
+    DEFAULT_SEPARATORS = {"lemma": "+", "POS": ".", "morph": "+"}
+    sub_separator_lemma = db.Column(db.String(8), nullable=True, default="+", server_default="+")
+    sub_separator_pos = db.Column(db.String(8), nullable=True, default=".", server_default=".")
+    sub_separator_morph = db.Column(db.String(8), nullable=True, default="+", server_default="+")
+
+    # Punctuation-only and numeric values ("." or "1.2") are single values, whatever the separator
+    _not_compound = re.compile(r"[^\w\s]+|\d+(?:[.,]\d+)*")
 
     re_filter_metadata = r'(\[[^\]]+:[^\]]*\]$)'
     re_filter_ignore = r'(^\[IGNORE\])'
@@ -73,17 +80,36 @@ class ControlLists(db.Model):
         ).label("priority")
     )
 
-    def split_value(self, value):
-        """ Split a lemma/POS/morph value in sub-elements according to the separator
+    def separator_for(self, category):
+        """ Separator used to split the values of a category
+
+        :param category: A value from the set "lemma", "POS", "morph"
+        :return: The separator, or None when the category is never split
+        """
+        return getattr(self, "sub_separator_" + category.lower(), None) or None
+
+    @property
+    def sub_separators(self):
+        """ Separator of each category, as {"lemma": ..., "POS": ..., "morph": ...} """
+        return {category: self.separator_for(category) for category in ("lemma", "POS", "morph")}
+
+    def split_value(self, value, category):
+        """ Split a lemma/POS/morph value in sub-elements according to the separator of its category
+
+        Single values are never split: a value only counts as a compound when it has at least two
+        non-empty parts, and punctuation-only or numeric values ("." or "1.2") are always single.
 
         :param value: Value as stored on a token
-        :return: [value] when no separator is set, else the stripped non-empty parts
+        :param category: A value from the set "lemma", "POS", "morph"
+        :return: [value] for a single value, else the stripped non-empty parts
         """
         if value is None:
             return []
-        if not self.sub_separator:
+        separator = self.separator_for(category)
+        if not separator or self._not_compound.fullmatch(value.strip()):
             return [value]
-        return [part.strip() for part in value.split(self.sub_separator) if part.strip()]
+        parts = [part.strip() for part in value.split(separator) if part.strip()]
+        return parts if len(parts) > 1 else [value]
 
     @classmethod
     def get_or_404(cls, id_, description: Optional[str] = None):
