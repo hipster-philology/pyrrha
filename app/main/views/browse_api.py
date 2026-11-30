@@ -24,7 +24,7 @@ def _corpus_subqueries():
         .scalar_subquery()
     )
     token_count = (
-        db.session.query(func.count(WordToken.id))
+        db.session.query(func.count())
         .filter(WordToken.corpus == Corpus.id)
         .correlate(Corpus)
         .scalar_subquery()
@@ -52,7 +52,7 @@ def _corpus_subqueries():
         .scalar_subquery()
     )
     needs_review_count = (
-        db.session.query(func.count(WordToken.id))
+        db.session.query(func.count())
         .filter(WordToken.corpus == Corpus.id, WordToken.needs_review == True)
         .correlate(Corpus)
         .scalar_subquery()
