@@ -73,6 +73,7 @@
 <div id="result_table" class="mt-3">
     <div id="annotation-table"></div>
     <script type="application/json" id="pyrrha-config">{{ pyrrha_config | tojson | safe }}</script>
+    <script src="{{ url_for('static', filename='js/sub-tokens.js') }}"></script>
     <script src="{{ url_for('static', filename='js/annotation-table.js') }}"></script>
 </div>
 {% endif %}

@@ -33,6 +33,7 @@ def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
         "review": url_for("main.tokens_mark_review", corpus_id=corpus.id, token_id=0)[:-1],  # strips trailing 0
         "similar_record": url_for("main.tokens_similar_to_record", corpus_id=corpus.id, record_id=0)[:-1],
         "custom_dict": url_for("main.corpus_custom_dictionary", corpus_id=corpus.id),
+        "sub_separator": corpus.control_lists.sub_separator if corpus.control_lists else None,
         "autocomplete": {
             "lemma": {
                 "allowed": corpus.allowed_search_route("lemma"),
@@ -474,7 +475,14 @@ def tokens_export(corpus_id):
                     WordToken.token_reference.isnot(None)
                 ).exists()
             ).scalar()
-            fieldnames = (["token_reference"] if has_refs else []) + ["form", "lemma", "POS", "morph", "gloss"]
+            has_nsa = db.session.query(
+                WordToken.query.filter(
+                    WordToken.corpus == corpus_id,
+                    WordToken.no_space_after.is_(True)
+                ).exists()
+            ).scalar()
+            fieldnames = (["token_reference"] if has_refs else []) + ["form", "lemma", "POS", "morph", "gloss"] \
+                + (["NoSpaceAfter"] if has_nsa else [])
 
             def generate():
                 out = StringIO()
@@ -490,6 +498,8 @@ def tokens_export(corpus_id):
                     for field in ("lemma", "POS", "morph", "gloss"):
                         if field in allowed_columns:
                             row[field] = getattr(tok, field)
+                    if has_nsa:
+                        row["NoSpaceAfter"] = int(bool(tok.no_space_after))
                     w.writerow(row)
                     yield out.getvalue()
 
