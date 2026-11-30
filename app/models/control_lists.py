@@ -452,6 +452,8 @@ class AllowedPOS(db.Model):
     label = db.Column(db.String(128))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
 
+    __table_args__ = (db.Index('ix_allowed_pos_control_list_label', 'control_list', 'label'),)
+
     @staticmethod
     def add_batch(allowed_values, control_lists_id: int, _commit: bool=False):
         """ Add a batch of allowed values
@@ -500,6 +502,8 @@ class AllowedMorph(db.Model):
     label = db.Column(db.String(1024))
     readable = db.Column(db.String(1024))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
+
+    __table_args__ = (db.Index('ix_allowed_morph_control_list_label', 'control_list', 'label'),)
 
     @staticmethod
     def add_batch(allowed_values, control_lists_id, _commit=False):

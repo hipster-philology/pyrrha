@@ -1682,6 +1682,8 @@ class CorpusCustomDictionary(db.Model):
     secondary_label = db.Column(db.String(1024))
     category = db.Column(db.String(10), nullable=False)
 
+    __table_args__ = (db.Index('ix_corpus_custom_dictionary_lookup', 'corpus', 'category', 'label'),)
+
     search_index = db.Index("ccd-search", "corpus", "label", "secondary_label", "category")
     retrieve_index = db.Index("ccd-retrieve", "corpus", "category")
 
