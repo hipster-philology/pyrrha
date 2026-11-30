@@ -63,6 +63,15 @@
                 </div>
             </div>
 
+            <div class="form-group mb-3">
+                <label class="font-weight-bold" for="sub_separator">{{ _('Sub-element separator') }}</label>
+                <input class="form-control" style="max-width: 8rem" type="text" name="sub_separator" id="sub_separator"
+                    maxlength="8" placeholder="+" value="{{ control_list.sub_separator or '' }}">
+                <small class="form-text text-muted">
+                    {{ _('Leave empty to disable. When set (e.g. <code>+</code>), a lemma, POS or morph such as <code>de+le</code> is valid if each of its parts is in the control list, and the annotation table lets you edit each part as a sub-token.') | safe }}
+                </small>
+            </div>
+
             <button type="submit" id="submit" class="btn btn-primary">{{ _('Submit') }}</button>
         </form>
     </div>

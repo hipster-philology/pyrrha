@@ -354,11 +354,185 @@
     `,
   };
 
+  // ── SubTokenEditor ───────────────────────────────────────────────────────────
+  // Edits "de+le" style values as an ordered list of sub-tokens (one card each), index-aligned across
+  // lemma / POS / morph. It only reads and writes the three joined strings, so saving is unchanged.
+
+  const ST = window.PyrrhaSubTokens;
+  let _subUid = 0;
+
+  const SubTokenEditor = {
+    name: 'SubTokenEditor',
+    components: { AnnotationField },
+    props: {
+      lemma: { type: String, default: '' },
+      POS:   { type: String, default: '' },
+      morph: { type: String, default: '' },
+      saved: Object,              // { lemma, POS, morph } as last saved
+      sep: String,
+      columns: Array,             // displayed columns among lemma / POS / morph
+      minRows: { type: Number, default: 1 },
+      urls: Object,
+      invalidFields: { type: Object, default: () => ({}) },
+    },
+    emits: ['update:values', 'collapse', 'tab-row-next', 'tab-row-prev', 'save', 'dict-added'],
+    setup(props, { emit, expose }) {
+      const labels = { lemma: 'Lemma', POS: 'POS', morph: 'Morph' };
+      const withKeys = rows => rows.map(r => ({ ...r, _k: ++_subUid }));
+      const current = () => ({ lemma: props.lemma, POS: props.POS, morph: props.morph });
+
+      const rows = ref(withKeys(ST.buildRows(current(), props.sep, props.columns, props.minRows)));
+      const cells = {};           // `${rowKey}:${col}` -> AnnotationField instance
+      const badParts = reactive({ lemma: [], POS: [], morph: [] });
+
+      // Values changed from outside (save response, reset): rebuild, unless rows already say the same thing
+      watch(() => [props.lemma, props.POS, props.morph], () => {
+        const composed = ST.composeRows(rows.value, props.sep, props.columns);
+        const now = current();
+        if (props.columns.some(c => composed[c] !== (now[c] ?? ''))) {
+          rows.value = withKeys(ST.buildRows(now, props.sep, props.columns, 1));
+        }
+      });
+
+      function push() {
+        emit('update:values', ST.composeRows(rows.value, props.sep, props.columns));
+      }
+
+      function setCell(row, col, value) {
+        row[col] = value ?? '';
+        const idx = badParts[col].indexOf(rows.value.indexOf(row));
+        if (idx >= 0) badParts[col].splice(idx, 1);
+        push();
+      }
+
+      function savedPart(col, i) {
+        return ST.splitParts(props.saved?.[col], props.sep)[i] ?? '';
+      }
+
+      function addRow() {
+        const row = { lemma: '', POS: '', morph: '', _k: ++_subUid };
+        rows.value.push(row);
+        nextTick(() => cells[`${row._k}:${props.columns[0]}`]?.focus());
+      }
+
+      function removeRow(i) {
+        if (rows.value.length <= 1) return;
+        rows.value = ST.removeRow(rows.value, i);
+        props.columns.forEach(c => { badParts[c] = []; });
+        push();
+        if (rows.value.length === 1) emit('collapse');
+      }
+
+      function moveRow(i, delta) {
+        rows.value = ST.moveRow(rows.value, i, i + delta);
+        props.columns.forEach(c => { badParts[c] = []; });
+        push();
+      }
+
+      // ── Validation: the server flags a whole column; find which parts are the unknown ones ──
+      async function locateInvalid(col) {
+        const urls = props.urls.autocomplete?.[col];
+        const type = col === 'morph' ? 'morph' : 'text';
+        const bad = [];
+        await Promise.all(rows.value.map(async (row, i) => {
+          const part = (row[col] || '').trim();
+          if (!part) return;
+          const found = await fetchSuggestions(urls, type, part);
+          if (!found.some(item => item.value === part)) bad.push(i);
+        }));
+        // Nothing individually unknown (e.g. the whole value was rejected): flag every filled part
+        badParts[col] = bad.length ? bad : rows.value.map((r, i) => (r[col] ? i : -1)).filter(i => i >= 0);
+      }
+
+      watch(() => props.invalidFields, inv => {
+        props.columns.forEach(col => {
+          if (inv[col.toLowerCase()]) locateInvalid(col);
+          else badParts[col] = [];
+        });
+      }, { deep: true });
+
+      function isBad(i, col) { return badParts[col].includes(i); }
+
+      function onPartDictAdded(i, col) {
+        const idx = badParts[col].indexOf(i);
+        if (idx >= 0) badParts[col].splice(idx, 1);
+        if (badParts[col].length === 0) emit('dict-added', col);
+      }
+
+      const mismatch = computed(() => {
+        const counts = ST.partCountMismatch(current(), props.sep, props.columns);
+        return counts ? Object.entries(counts).map(([c, n]) => `${n} ${labels[c]}`).join(' · ') : null;
+      });
+
+      // ── Keyboard navigation across all cells, row by row ──
+      const order = () => rows.value.flatMap(r => props.columns.map(c => `${r._k}:${c}`));
+      function onTab(key, delta) {
+        const keys = order();
+        const idx = keys.indexOf(key);
+        const target = keys[idx + delta];
+        if (target) cells[target]?.focus();
+        else emit(delta > 0 ? 'tab-row-next' : 'tab-row-prev');
+      }
+      function focusFirst() { cells[order()[0]]?.focus(); }
+      function focusLast()  { const k = order(); cells[k[k.length - 1]]?.focus(); }
+      function flush() { Object.values(cells).forEach(c => c?.flush?.()); }
+      expose({ focusFirst, focusLast, flush });
+
+      const setCellRef = (key) => (el) => { if (el) cells[key] = el; else delete cells[key]; };
+
+      return {
+        rows, labels, mismatch, setCell, savedPart, addRow, removeRow, moveRow,
+        isBad, onPartDictAdded, onTab, setCellRef,
+      };
+    },
+    template: `
+      <div class="sub-editor">
+        <div v-for="(row, i) in rows" :key="row._k" class="sub-card">
+          <div class="sub-rail" aria-hidden="true">
+            <span class="sub-index">{{ i + 1 }}</span>
+          </div>
+          <div class="sub-fields">
+            <AnnotationField v-for="col in columns" :key="col"
+              :ref="setCellRef(row._k + ':' + col)"
+              :label="labels[col]" :field-key="col"
+              :model-value="row[col]" :saved-value="savedPart(col, i)"
+              :autocomplete-urls="urls.autocomplete?.[col]"
+              :field-type="col === 'morph' ? 'morph' : 'text'"
+              :invalid="isBad(i, col)"
+              :custom-dict-url="urls.custom_dict"
+              @update:modelValue="v => setCell(row, col, v)"
+              @dict-added="onPartDictAdded(i, col)"
+              @tab-next="onTab(row._k + ':' + col, 1)"
+              @tab-prev="onTab(row._k + ':' + col, -1)"
+              @save="$emit('save')"
+            />
+          </div>
+          <div class="sub-actions">
+            <button type="button" class="sub-btn" tabindex="-1" title="Move up"
+                    :disabled="i === 0" @click="moveRow(i, -1)">↑</button>
+            <button type="button" class="sub-btn" tabindex="-1" title="Move down"
+                    :disabled="i === rows.length - 1" @click="moveRow(i, 1)">↓</button>
+            <button type="button" class="sub-btn sub-btn--remove" tabindex="-1" title="Remove this sub-token"
+                    :disabled="rows.length <= 1" @click="removeRow(i)">×</button>
+          </div>
+        </div>
+        <div class="sub-footer">
+          <button type="button" class="sub-add-btn" tabindex="-1" @click="addRow">
+            <span aria-hidden="true">+</span> sub-token
+          </button>
+          <span v-if="mismatch" class="sub-hint" title="Each column should have the same number of parts">
+            Uneven parts: {{ mismatch }}
+          </span>
+        </div>
+      </div>
+    `,
+  };
+
   // ── TokenRow ─────────────────────────────────────────────────────────────────
 
   const TokenRow = {
     name: 'TokenRow',
-    components: { AnnotationField },
+    components: { AnnotationField, SubTokenEditor },
     props: {
       token: Object,
       visibleColumns: Array,
@@ -384,6 +558,8 @@
         invalidFields: {},
         needs_review: props.token.needs_review ?? false,
         review_comment: props.token.review_comment ?? '',
+        split: false,        // sub-token editor shown
+        splitMin: 1,         // minimum number of sub-token cards when the editor is opened
         showReviewPanel: false,
         reviewSaving: false,
       });
@@ -400,6 +576,22 @@
       const hasMorph   = computed(() => props.visibleColumns.includes('morph'));
       const hasGloss   = computed(() => props.visibleColumns.includes('gloss'));
       const hasSimilar = computed(() => props.visibleColumns.includes('similar'));
+
+      // ── Sub-tokens ("de+le"): only when the control list defines a separator ──
+      const subSep     = ST ? (props.urls.sub_separator || null) : null;
+      const subColumns = ['lemma', 'POS', 'morph'].filter(c => props.visibleColumns.includes(c));
+      const canSplit   = computed(() => !!subSep && subColumns.length > 0);
+      const partsInUse = () => Math.max(0, ...subColumns.map(c => ST.countParts(state[c], subSep)));
+      if (canSplit.value && partsInUse() > 1) state.split = true;
+      // A value that now holds several parts (typed, picked, or returned by a save) opens the editor
+      watch(() => [state.lemma, state.POS, state.morph], () => {
+        if (canSplit.value && !state.split && partsInUse() > 1) { state.splitMin = 1; state.split = true; }
+      });
+      const refSub = ref(null);
+      function startSplit() { state.splitMin = 2; state.split = true; }
+      function onSubValues(vals) { subColumns.forEach(c => { state[c] = vals[c] ?? ''; }); }
+      function onSubCollapse() { state.split = false; }
+      function onSubTabNext() { if (hasGloss.value) refGloss.value?.focus(); else rowEmit('tab-row-next'); }
 
       const rowClass = computed(() => ['at-row', state.changed && 'at-row--changed', state.needs_review && 'at-row--needs-review', props.isBookmarked && 'at-row--bookmark']);
       const simClass = computed(() => {
@@ -437,6 +629,7 @@
       }
 
       function onTabNext(fromKey) {
+        if (state.split) { rowEmit('tab-row-next'); return; }   // only the gloss field is left in split mode
         const refs = orderedFieldRefs.value;
         const keys = ['lemma', 'POS', 'morph', 'gloss'].filter(k => props.visibleColumns.includes(k === 'POS' ? 'POS' : k));
         const idx = keys.indexOf(fromKey);
@@ -445,6 +638,7 @@
       }
 
       function onTabPrev(fromKey) {
+        if (state.split) { refSub.value?.focusLast(); return; }
         const refs = orderedFieldRefs.value;
         const keys = ['lemma', 'POS', 'morph', 'gloss'].filter(k => props.visibleColumns.includes(k === 'POS' ? 'POS' : k));
         const idx = keys.indexOf(fromKey);
@@ -452,12 +646,18 @@
         else rowEmit('tab-row-prev');
       }
 
-      function focusFirst() { orderedFieldRefs.value[0]?.value?.focus(); }
-      function focusLast()  { const r = orderedFieldRefs.value; r[r.length - 1]?.value?.focus(); }
+      function focusFirst() {
+        if (state.split) refSub.value?.focusFirst();
+        else orderedFieldRefs.value[0]?.value?.focus();
+      }
+      function focusLast() {
+        if (state.split) { if (hasGloss.value) refGloss.value?.focus(); else refSub.value?.focusLast(); return; }
+        const r = orderedFieldRefs.value; r[r.length - 1]?.value?.focus();
+      }
 
       async function save() {
         // Commit any value the user has typed but not yet confirmed via pick/Enter
-        [refLemma, refPOS, refMorph, refGloss].forEach(r => r.value?.flush?.());
+        [refLemma, refPOS, refMorph, refGloss, refSub].forEach(r => r.value?.flush?.());
         await nextTick();
         const unchanged =
           state.lemma === saved.lemma &&
@@ -556,6 +756,7 @@
       return {
         state, saved, rowClass, simClass,
         hasLemma, hasPOS, hasMorph, hasGloss, hasSimilar,
+        subSep, subColumns, canSplit, refSub, startSplit, onSubValues, onSubCollapse, onSubTabNext,
         acUrls, refLemma, refPOS, refMorph, refGloss,
         save, onDictAdded, onTabNext, onTabPrev, saveReview,
       };
@@ -572,7 +773,7 @@
         </div>
 
         <!-- Col 2: Form spans 2 rows -->
-        <div class="at-cell at-cell--form">{{ token.form }}</div>
+        <div class="at-cell at-cell--form">{{ token.form }}<span v-if="token.no_space_after" class="at-nsa" title="No space after this token">⁀</span></div>
 
         <!-- Col 3 row 1: Context -->
         <div class="at-cell at-cell--ctx">
@@ -589,8 +790,19 @@
         </div>
 
         <!-- Col 3 row 2: Annotation fields -->
-        <div class="at-cell at-cell--anno">
-          <AnnotationField v-if="hasLemma"
+        <div :class="['at-cell', 'at-cell--anno', state.split && 'at-cell--anno-split']">
+          <!-- Sub-tokens: the form is split in several tokens, each with its own lemma / POS / morph -->
+          <SubTokenEditor v-if="state.split"
+            ref="refSub"
+            :lemma="state.lemma" :POS="state.POS" :morph="state.morph"
+            :saved="saved" :sep="subSep" :columns="subColumns" :min-rows="state.splitMin"
+            :urls="urls" :invalid-fields="state.invalidFields"
+            @update:values="onSubValues" @collapse="onSubCollapse"
+            @dict-added="onDictAdded" @save="save"
+            @tab-row-next="onSubTabNext" @tab-row-prev="$emit('tab-row-prev')"
+          />
+          <template v-else>
+            <AnnotationField v-if="hasLemma"
             ref="refLemma" label="Lemma" field-key="lemma"
             v-model="state.lemma" :saved-value="saved.lemma"
             :autocomplete-urls="acUrls.lemma" field-type="text"
@@ -599,7 +811,7 @@
             @dict-added="onDictAdded('lemma')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
-          <AnnotationField v-if="hasPOS"
+            <AnnotationField v-if="hasPOS"
             ref="refPOS" label="POS" field-key="POS"
             v-model="state.POS" :saved-value="saved.POS"
             :autocomplete-urls="acUrls.POS" field-type="text"
@@ -608,7 +820,7 @@
             @dict-added="onDictAdded('POS')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
-          <AnnotationField v-if="hasMorph"
+            <AnnotationField v-if="hasMorph"
             ref="refMorph" label="Morph" field-key="morph"
             v-model="state.morph" :saved-value="saved.morph"
             :autocomplete-urls="acUrls.morph" field-type="morph"
@@ -617,7 +829,15 @@
             @dict-added="onDictAdded('morph')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
-          <AnnotationField v-if="hasGloss"
+            <AnnotationField v-if="hasGloss"
+            ref="refGloss" label="Gloss" field-key="gloss"
+            v-model="state.gloss" :saved-value="saved.gloss"
+            :autocomplete-urls="acUrls.gloss" field-type="text"
+            @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
+          />
+          </template>
+          <!-- Gloss belongs to the whole token, so it stays below the sub-tokens -->
+          <AnnotationField v-if="state.split && hasGloss"
             ref="refGloss" label="Gloss" field-key="gloss"
             v-model="state.gloss" :saved-value="saved.gloss"
             :autocomplete-urls="acUrls.gloss" field-type="text"
@@ -630,6 +850,8 @@
           <button class="save-btn" @click="save" :disabled="state.saving" tabindex="-1">
             {{ state.saving ? '…' : 'Save' }}
           </button>
+          <button v-if="canSplit && !state.split" class="sub-split-btn" type="button" tabindex="-1"
+                  title="Split into sub-tokens (e.g. de+le)" @click="startSplit">⑂</button>
           <span v-if="state.saveStatus === 'ok'" class="save-status save-ok" title="Saved">✓</span>
           <span v-if="state.saveStatus === 'unchanged'" class="save-status save-unchanged" title="Nothing changed">=</span>
           <span v-if="state.saveStatus === 'info'" class="save-status save-info">{{ state.saveMessage }}</span>

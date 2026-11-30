@@ -745,3 +745,72 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 .anno-field-label--changing { color: #92400e; }
 .anno-val--new      { color: #166534; font-weight: 600; }
 .anno-val--changing { color: #92400e; background: #fff7ed; }
+/* ── Sub-tokens (de+le): a token is its form plus an ordered list of sub-token cards ───────────── */
+.at-cell--anno-split { flex-direction: column; min-width: 0; }
+.sub-editor { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+
+.sub-card {
+  display: flex; align-items: stretch;
+  border-bottom: 1px solid var(--at-anno-border);
+  background: var(--at-anno-bg);
+}
+.sub-card:hover { background: rgba(139,26,26,0.025); }
+
+/* Rail: numbered dot, joined to its neighbours by a thin line */
+.sub-rail {
+  position: relative; flex: 0 0 30px;
+  display: flex; flex-direction: column; align-items: center;
+  padding-top: 8px;
+  border-right: 1px solid var(--at-anno-border);
+}
+.sub-index {
+  position: relative; z-index: 1;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; line-height: 1;
+  color: var(--at-text-secondary);
+  background: var(--at-surface); border: 1px solid var(--at-border-strong);
+}
+.sub-card:not(:last-child) .sub-rail::after,
+.sub-card:not(:first-child) .sub-rail::before {
+  content: ''; position: absolute; left: 50%; width: 1px; background: var(--at-border-strong);
+}
+.sub-card:not(:last-child) .sub-rail::after  { top: 26px; bottom: -1px; }
+.sub-card:not(:first-child) .sub-rail::before { top: -1px; height: 9px; }
+
+.sub-fields { display: flex; flex: 1 1 auto; min-width: 0; }
+
+.sub-actions {
+  display: flex; align-items: center; gap: 2px; padding: 0 6px;
+  opacity: 0.35; transition: opacity 0.12s;
+}
+.sub-card:hover .sub-actions,
+.sub-card:focus-within .sub-actions { opacity: 1; }
+.sub-btn {
+  width: 22px; height: 22px; padding: 0; line-height: 1;
+  font-size: 13px; color: var(--at-text-secondary);
+  background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer;
+}
+.sub-btn:hover:not(:disabled) { background: var(--at-surface); border-color: var(--at-border-strong); }
+.sub-btn:disabled { opacity: 0.3; cursor: default; }
+.sub-btn--remove:hover:not(:disabled) { color: #c0392b; border-color: #e6b3ad; }
+
+.sub-footer { display: flex; align-items: center; gap: 12px; padding: 5px 8px 5px 38px; }
+.sub-add-btn {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--at-crimson); background: none; cursor: pointer;
+  border: 1px dashed var(--at-border-strong); border-radius: 4px; padding: 2px 9px;
+}
+.sub-add-btn:hover { background: var(--at-surface); border-color: var(--at-crimson); }
+.sub-hint { font-size: 11px; color: #92400e; background: #fff7ed; border-radius: 3px; padding: 1px 6px; }
+
+/* Entry point on a plain token */
+.sub-split-btn {
+  width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 13px;
+  color: var(--at-text-muted); background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 4px;
+}
+.sub-split-btn:hover { color: var(--at-crimson); background: var(--at-surface); border-color: var(--at-border-strong); }
+
+/* NoSpaceAfter marker next to the form */
+.at-nsa { margin-left: 3px; color: var(--at-text-muted); font-size: 12px; }

@@ -38,6 +38,11 @@ CorpusStatistics = namedtuple("CorpusStatistics",
                                            "lemma_count", "pos_count", "morph_count"])
 
 
+def _truthy(value) -> bool:
+    """ Reads boolean-like TSV cells (1, true, yes, y), anything else is False """
+    return str(value).strip().lower() in ("1", "true", "yes", "y") if value is not None else False
+
+
 class CorpusUser(db.Model):
     """
         Association proxy that link users to corpora
@@ -368,9 +373,51 @@ class Corpus(db.Model):
             else:
                 list_darguments.append(WordToken.lemma.op('!~')("".join(regex_liste)))
 
-        return db.session.query(WordToken).filter(
-            db.and_(*list_darguments)
-        ).order_by(WordToken.order_id)
+        query = db.session.query(WordToken).filter(db.and_(*list_darguments))
+
+        if current_controlList and current_controlList.sub_separator:
+            # Values made of known sub-elements ("de+le") are valid: SQL cannot split them, so we
+            #  only keep the distinct values that remain unknown once split.
+            candidates = [row[0] for row in query.with_entities(prop).distinct()]
+            invalid = self._unknown_after_split(allowed_type, cls, [c for c in candidates if c is not None])
+            conditions = [prop.in_(invalid[i:i + 500]) for i in range(0, len(invalid), 500)]
+            if None in candidates:  # NULLs were part of the base query and cannot be explained by sub-elements
+                conditions.append(prop.is_(None))
+            query = query.filter(db.or_(*conditions) if conditions else db.false())
+
+        return query.order_by(WordToken.order_id)
+
+    def _unknown_after_split(self, allowed_type, cls, values, chunk_size=500):
+        """ From a list of values, returns the ones for which at least one sub-element is not allowed
+
+        :param allowed_type: A value from the set "lemma", "POS", "morph"
+        :param cls: Allowed values model matching allowed_type
+        :param values: Whole values, as found on tokens
+        :return: Values that cannot be explained by allowed or custom dictionary sub-elements
+        """
+        control_list = self.control_lists
+        parts_by_value = {value: control_list.split_value(value) for value in values}
+        all_parts = sorted({part for parts in parts_by_value.values() for part in parts})
+
+        known = set()
+        for i in range(0, len(all_parts), chunk_size):
+            chunk = all_parts[i:i + chunk_size]
+            known.update(
+                label for (label,) in db.session.query(cls.label).filter(
+                    cls.control_list == self.control_lists_id, cls.label.in_(chunk)
+                )
+            )
+            known.update(
+                label for (label,) in db.session.query(CorpusCustomDictionary.label).filter(
+                    CorpusCustomDictionary.corpus == self.id,
+                    CorpusCustomDictionary.category == allowed_type,
+                    CorpusCustomDictionary.label.in_(chunk)
+                )
+            )
+        return [
+            value for value, parts in parts_by_value.items()
+            if len(parts) <= 1 or not all(part in known for part in parts)
+        ]
 
     def get_needs_review(self):
         """ Return all tokens in this corpus flagged for review """
@@ -795,11 +842,12 @@ class WordToken(db.Model):
     corpus = db.Column(db.Integer, db.ForeignKey('corpus.id', ondelete='CASCADE'))
     order_id = db.Column(db.Integer)  # Id in the corpus
     form = db.Column(db.String(128))
-    lemma = db.Column(db.String(128))
-    label_uniform = db.Column(db.String(128))
-    POS = db.Column(db.String(128))
-    morph = db.Column(db.String(1024))
+    lemma = db.Column(db.Text)
+    label_uniform = db.Column(db.Text)
+    POS = db.Column(db.Text)
+    morph = db.Column(db.Text)
     gloss = db.Column(db.String(1024), nullable=True)
+    no_space_after = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     needs_review = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     review_comment = db.Column(db.String(1024), nullable=True)
     token_reference = db.Column(db.String(512), nullable=True)
@@ -845,6 +893,7 @@ class WordToken(db.Model):
             "POS": self.POS,
             "morph": self.morph,
             "gloss": self.gloss,
+            "no_space_after": bool(self.no_space_after),
             "needs_review": self.needs_review,
             "review_comment": self.review_comment,
             "token_reference": self.token_reference,
@@ -1206,6 +1255,22 @@ class WordToken(db.Model):
             and current_controlList.filter_metadata
             and re.match(current_controlList.re_filter_metadata, form)
         )
+        def is_known(category, value):
+            """ Value is allowed by the control list or by the corpus custom dictionary """
+            return (
+                corpus.has_custom_dictionary_value(category, value)
+                or corpus.get_allowed_values(category, label=value).count() > 0
+            )
+
+        def is_known_or_composed(category, value):
+            """ Whole value is known, or, if the control list has a separator, every part of it is """
+            if is_known(category, value):
+                return True
+            if current_controlList and current_controlList.sub_separator:
+                parts = current_controlList.split_value(value)
+                return len(parts) > 1 and all(is_known(category, part) for part in parts)
+            return False
+
         if not metadata_filtered:
             if (lemma  # If we changed the lemma
                 and "lemma" in allowed_column  # And if the lemma is a column known to the project
@@ -1220,26 +1285,20 @@ class WordToken(db.Model):
                     if current_controlList.filter_numeral:
                         regex_liste.append(ControlLists.re_filter_numeral)
                 ignored_by_regex = any(re.match(regex, lemma) for regex in regex_liste)
-                if (
-                    not ignored_by_regex
-                    and not corpus.has_custom_dictionary_value("lemma", lemma)
-                    and corpus.get_allowed_values("lemma", label=lemma).count() == 0
-                ):
+                if not ignored_by_regex and not is_known_or_composed("lemma", lemma):
                     statuses["lemma"] = False
 
             if POS is not None \
                 and "POS" in allowed_column \
                 and allowed_POS.count() > 0 \
-                and corpus.get_allowed_values("POS", label=POS).count() == 0:
-                if not corpus.has_custom_dictionary_value("POS", POS):
-                    statuses["POS"] = False
+                and not is_known_or_composed("POS", POS):
+                statuses["POS"] = False
 
             if morph is not None \
                 and "morph" in allowed_column \
                 and allowed_morph.count() > 0 \
-                and corpus.get_allowed_values("morph", label=morph).count() == 0:
-                if not corpus.has_custom_dictionary_value("morph", morph):
-                    statuses["morph"] = False
+                and not is_known_or_composed("morph", morph):
+                statuses["morph"] = False
 
         return statuses
 
@@ -1281,6 +1340,7 @@ class WordToken(db.Model):
         morph_key = "morph"
         gloss_key = "gloss" if "gloss" in _keys else None
         ref_key = "token_reference" if "token_reference" in _keys else "ref" if "ref" in _keys else None
+        nsa_key = next((k for k in _keys if k and k.replace("_", "").lower() == "nospaceafter"), None)
 
         for i, token in enumerate(word_tokens_dict):
 
@@ -1318,6 +1378,7 @@ class WordToken(db.Model):
                 morph=morph,
                 gloss=token.get(gloss_key) or None if gloss_key else None,
                 token_reference=token.get(ref_key) or None if ref_key else None,
+                no_space_after=_truthy(token.get(nsa_key)) if nsa_key else False,
                 left_context=" ".join(previous_token),
                 right_context=" ".join(next_token),
                 corpus=corpus_id,
@@ -1394,9 +1455,14 @@ class WordToken(db.Model):
         """
         csv_file = io.StringIO()
         writer = csv.writer(csv_file, **TSV_CONFIG)
-        writer.writerow(["token_id", "form", "lemma", "POS", "morph"])
-        for token in query.order_by(WordToken.order_id).all():
-            writer.writerow([token.id, token.form, token.lemma, token.POS or "_", token.morph or "_"])
+        tokens = query.order_by(WordToken.order_id).all()
+        has_nsa = any(token.no_space_after for token in tokens)
+        writer.writerow(["token_id", "form", "lemma", "POS", "morph"] + (["NoSpaceAfter"] if has_nsa else []))
+        for token in tokens:
+            writer.writerow(
+                [token.id, token.form, token.lemma, token.POS or "_", token.morph or "_"]
+                + ([int(bool(token.no_space_after))] if has_nsa else [])
+            )
 
         return csv_file.getvalue()
 
@@ -1591,8 +1657,8 @@ class TokenHistory(db.Model):
     word_token_id = db.Column(db.Integer, db.ForeignKey('word_token.id', ondelete='SET NULL'), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey(User.id))
     action_type = db.Column(db.Enum(TYPES), nullable=False)
-    new = db.Column(db.String(1024), nullable=True)
-    old = db.Column(db.String(1024), nullable=True)
+    new = db.Column(db.Text, nullable=True)
+    old = db.Column(db.Text, nullable=True)
     order_id = db.Column(db.Integer, nullable=True)
     created_on = db.Column(db.DateTime, server_default=db.func.now())
 
@@ -1712,12 +1778,12 @@ class ChangeRecord(db.Model):
                               default=None)
     user_id = db.Column(db.Integer, db.ForeignKey(User.id))
     form = db.Column(db.String(128))
-    lemma = db.Column(db.String(128))
-    POS = db.Column(db.String(128))
-    morph = db.Column(db.String(1024), nullable=True)
-    lemma_new = db.Column(db.String(128))
-    POS_new = db.Column(db.String(128))
-    morph_new = db.Column(db.String(1024))
+    lemma = db.Column(db.Text)
+    POS = db.Column(db.Text)
+    morph = db.Column(db.Text, nullable=True)
+    lemma_new = db.Column(db.Text)
+    POS_new = db.Column(db.Text)
+    morph_new = db.Column(db.Text)
     gloss = db.Column(db.String(1024), nullable=True)
     gloss_new = db.Column(db.String(1024), nullable=True)
     created_on = db.Column(db.DateTime, server_default=db.func.now())

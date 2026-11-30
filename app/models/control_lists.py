@@ -50,6 +50,8 @@ class ControlLists(db.Model):
     filter_numeral = db.Column(db.Boolean, unique=False, default=False)
     filter_metadata = db.Column(db.Boolean, unique=False, default=False)
     filter_ignore = db.Column(db.Boolean, unique=False, default=False)
+    # When set (e.g. "+"), lemma/POS/morph values such as "de+le" are validated part by part
+    sub_separator = db.Column(db.String(8), nullable=True)
 
     re_filter_metadata = r'(\[[^\]]+:[^\]]*\]$)'
     re_filter_ignore = r'(^\[IGNORE\])'
@@ -70,6 +72,18 @@ class ControlLists(db.Model):
             else_=1,
         ).label("priority")
     )
+
+    def split_value(self, value):
+        """ Split a lemma/POS/morph value in sub-elements according to the separator
+
+        :param value: Value as stored on a token
+        :return: [value] when no separator is set, else the stripped non-empty parts
+        """
+        if value is None:
+            return []
+        if not self.sub_separator:
+            return [value]
+        return [part.strip() for part in value.split(self.sub_separator) if part.strip()]
 
     @classmethod
     def get_or_404(cls, id_, description: Optional[str] = None):
