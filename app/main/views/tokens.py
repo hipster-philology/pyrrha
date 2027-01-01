@@ -47,6 +47,7 @@ def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
         "data": data_url or url_for("main.tokens_correct_data", corpus_id=corpus.id),
         "save": url_for("main.tokens_correct_single", corpus_id=corpus.id, token_id=0)[:-1],
         "edit": url_for("main.tokens_edit_form", corpus_id=corpus.id, token_id=0)[:-1],
+        "bulk": url_for("main.tokens_correct_bulk", corpus_id=corpus.id),
         "remove": url_for("main.tokens_del_row", corpus_id=corpus.id, token_id=0)[:-1],
         "insert": url_for("main.tokens_add_row", corpus_id=corpus.id, token_id=0)[:-1],
         "bookmark": url_for("main.corpus_bookmark", corpus_id=corpus.id),
@@ -355,6 +356,51 @@ def tokens_correct_single(corpus_id, token_id):
         return response
 
 
+def _is_id_list(ids):
+    """ Whether a JSON value is a list of token ids """
+    return isinstance(ids, list) and all(
+        isinstance(i, int) and not isinstance(i, bool) or (isinstance(i, str) and i.isdigit())
+        for i in ids
+    )
+
+
+@main.route('/corpus/<int:corpus_id>/tokens/correct/bulk', methods=["POST"])
+@login_required
+@requires_corpus_access("corpus_id")
+def tokens_correct_bulk(corpus_id):
+    """ Give the same lemma, POS and/or morph to a selection of tokens
+
+    :param corpus_id: Id of the corpus
+    """
+    corpus = Corpus.get_or_404(corpus_id)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        abort(400)
+    token_ids = payload.get("token_ids")
+    if not _is_id_list(token_ids) or not token_ids or len(token_ids) > MAX_PAGE_SIZE:
+        abort(400)
+    values = {name: payload.get(name) for name in ("lemma", "POS", "morph")}
+    if not all(value is None or isinstance(value, str) for value in values.values()):
+        abort(400)
+    columns = corpus.displayed_columns_by_name
+    try:
+        tokens = WordToken.bulk_update(
+            user_id=current_user.id, corpus_id=corpus_id, token_ids=[int(i) for i in token_ids],
+            **{name: string_to_none(value) for name, value in values.items() if name in columns}
+        )
+    except WordToken.ValidityError as E:
+        return jsonify({"status": False, "message": E.msg, "details": E.statuses}), 403
+    except WordToken.NothingChangedError as E:
+        return jsonify({"status": False, "message": E.msg}), 400
+    except sqlalchemy.exc.DataError:
+        db.session.rollback()
+        return jsonify({"status": False, "message": _("One of the values is too long to be saved.")}), 400
+
+    if "similar" in columns:
+        WordToken.get_similar_for_batch(corpus, tokens)
+    return jsonify({"tokens": _serialize_tokens(corpus, tokens)})
+
+
 @main.route('/corpus/<int:corpus_id>/tokens/similar/<int:record_id>/update', methods=["POST"])
 @csrf.exempt
 @login_required
@@ -369,10 +415,7 @@ def tokens_correct_from_record(corpus_id, record_id):
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
     payload = request.get_json(silent=True) or {}
     token_ids = payload.get("word_tokens")
-    if not isinstance(token_ids, list) or not all(
-        isinstance(i, int) and not isinstance(i, bool) or (isinstance(i, str) and i.isdigit())
-        for i in token_ids
-    ):
+    if not _is_id_list(token_ids):
         abort(400)
     changed = record.apply_changes_to(
         user_id=current_user.id, token_ids=token_ids,

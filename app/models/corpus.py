@@ -1560,6 +1560,60 @@ class WordToken(db.Model):
         db.session.commit()
         return token, record
 
+    @staticmethod
+    def bulk_update(user_id, corpus_id, token_ids, lemma=None, POS=None, morph=None):
+        """ Give the same values to a set of tokens. Either every token is updated or none is.
+
+        :param user_id: ID of the user who performs the update
+        :param corpus_id: Id of the corpus
+        :param token_ids: Ids of the tokens. Ids from other corpora are ignored.
+        :param lemma: New lemma, None or empty to leave the lemma as it is
+        :param POS: New POS, None or empty to leave it as it is
+        :param morph: New morphology, None or empty to leave it as it is
+        :return: Tokens which were changed
+        :rtype: [WordToken]
+        :raises WordToken.ValidityError: If a value is not allowed for one of the tokens
+        """
+        user = User.query.filter_by(id=user_id).first_or_404()
+        corpus = Corpus.get_or_404(corpus_id)
+        values = {
+            name: strip_or_none(value)
+            for name, value in (("lemma", lemma), ("POS", POS), ("morph", morph))
+            if strip_or_none(value)
+        }
+        tokens = WordToken.query.filter(
+            WordToken.corpus == corpus_id, WordToken.id.in_(token_ids)
+        ).order_by(WordToken.order_id).all()
+        tokens = [
+            token for token in tokens
+            if any(getattr(token, name) != value for name, value in values.items())
+        ]
+        if not tokens:
+            error = WordToken.NothingChangedError("No value where changed")
+            error.msg = _("No value where changed")
+            raise error
+
+        statuses = corpus.validate_values(
+            (values.get("lemma"), values.get("POS", token.POS), values.get("morph"), token.form)
+            for token in tokens
+        )
+        invalid = [name for name in values if not all(status[name] for status in statuses)]
+        if invalid:
+            error_msg = _("Invalid value in %(columns)s", columns=", ".join(invalid))
+            error = WordToken.ValidityError(error_msg)
+            error.msg = error_msg
+            error.statuses = {name: name not in invalid for name in ("lemma", "POS", "morph")}
+            error.invalid_columns = invalid
+            raise error
+
+        for token in tokens:
+            new = {name: values.get(name, getattr(token, name)) for name in ("lemma", "POS", "morph")}
+            ChangeRecord.track(user, token, new["lemma"], new["POS"], new["morph"], gloss_new=token.gloss)
+            token.lemma, token.POS, token.morph = new["lemma"], new["POS"], new["morph"]
+            token.label_uniform = unidecode.unidecode(token.lemma) if token.lemma else None
+        db.session.commit()
+        return tokens
+
     @property
     def context(self):
         """ Reformed version of former code for the context column"""

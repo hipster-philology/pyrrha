@@ -653,6 +653,21 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   white-space: nowrap;
 }
 
+/* Bulk correction bar, shown when rows are selected */
+.at-bulk {
+  position: sticky; top: 0; z-index: 150;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 8px 12px; margin-top: .5rem;
+  background: var(--at-surface);
+  border: 1px solid var(--at-crimson); border-radius: 6px;
+  font-size: 12px;
+}
+.at-bulk-count { font-weight: 600; }
+.at-bulk-fields { display: flex; border: 1px solid var(--at-anno-border); border-radius: 4px; background: var(--at-anno-bg); }
+.at-bulk-clear { background: none; border: none; color: var(--at-text-secondary); text-decoration: underline; cursor: pointer; }
+.at-bulk-status--ok  { color: #16a34a; }
+.at-bulk-status--err { color: #dc2626; }
+
 /* ⋯ row dropdown */
 .at-dropdown { position: relative; display: inline-block; }
 .at-dd-toggle {

@@ -550,6 +550,83 @@
     `,
   };
 
+  // ── BulkBar ──────────────────────────────────────────────────────────────────
+  // Give the same values to every selected token. An empty field leaves that column as it is.
+
+  const BulkBar = {
+    name: 'BulkBar',
+    components: { AnnotationField },
+    props: { selected: Array, visibleColumns: Array, urls: Object },
+    emits: ['applied', 'clear'],
+    setup(props, { emit }) {
+      const labels  = { lemma: 'Lemma', POS: 'POS', morph: 'Morph' };
+      const columns = ['lemma', 'POS', 'morph'].filter(k => props.visibleColumns.includes(k));
+      const values  = reactive({ lemma: '', POS: '', morph: '' });
+      const applying = ref(false);
+      const status   = ref(null);     // { ok, message }
+      const invalid  = ref({});
+      const fields = {};
+      const setField = col => el => { if (el) fields[col] = el; else delete fields[col]; };
+
+      function focusNext(col, delta) { fields[columns[columns.indexOf(col) + delta]]?.focus(); }
+      function setValue(col, value) { values[col] = value ?? ''; invalid.value = {}; status.value = null; }
+
+      async function apply() {
+        Object.values(fields).forEach(f => f.flush());
+        await nextTick();
+        const filled = Object.fromEntries(columns.filter(c => values[c]).map(c => [c, values[c]]));
+        if (!Object.keys(filled).length) {
+          status.value = { ok: false, message: 'Fill at least one field' };
+          return;
+        }
+        applying.value = true;
+        status.value = null;
+        invalid.value = {};
+        try {
+          const resp = await fetch(props.urls.bulk, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+            body: JSON.stringify({ token_ids: props.selected, ...filled }),
+          });
+          const data = await resp.json();
+          if (resp.ok) {
+            const n = data.tokens.length;
+            status.value = { ok: true, message: `${n} token${n > 1 ? 's' : ''} updated` };
+            emit('applied', data.tokens);
+          } else {
+            invalid.value = Object.fromEntries(
+              Object.entries(data.details || {}).filter(([, valid]) => !valid).map(([col]) => [col, true]));
+            status.value = { ok: false, message: data.message || 'Error' };
+          }
+        } catch (_) {
+          status.value = { ok: false, message: 'Network error' };
+        } finally {
+          applying.value = false;
+        }
+      }
+
+      return { labels, columns, values, applying, status, invalid, setField, focusNext, setValue, apply };
+    },
+    template: `
+      <div class="at-bulk">
+        <span class="at-bulk-count">{{ selected.length }} selected</span>
+        <div class="at-bulk-fields">
+          <AnnotationField v-for="col in columns" :key="col" :ref="setField(col)"
+            :label="labels[col]" :field-key="col" :field-type="col === 'morph' ? 'morph' : 'text'"
+            :model-value="values[col]" saved-value="" :invalid="!!invalid[col]"
+            :autocomplete-urls="urls.autocomplete?.[col]"
+            @update:modelValue="v => setValue(col, v)"
+            @tab-next="focusNext(col, 1)" @tab-prev="focusNext(col, -1)" @save="apply" />
+        </div>
+        <button type="button" class="save-btn at-bulk-apply" :disabled="applying || !selected.length" @click="apply">
+          {{ applying ? 'Applying…' : 'Apply to selected' }}
+        </button>
+        <button type="button" class="at-bulk-clear" @click="$emit('clear')">Clear selection</button>
+        <span v-if="status" :class="['at-bulk-status', status.ok ? 'at-bulk-status--ok' : 'at-bulk-status--err']">{{ status.message }}</span>
+      </div>
+    `,
+  };
+
   // ── TokenRow ─────────────────────────────────────────────────────────────────
 
   const TokenRow = {
@@ -561,8 +638,9 @@
       urls: Object,
       page: Number,
       isBookmarked: Boolean,
+      selected: Boolean,
     },
-    emits: ['tab-row-next', 'tab-row-prev'],
+    emits: ['tab-row-next', 'tab-row-prev', 'toggle-select'],
     setup(props, { emit: rowEmit, expose }) {
       const state = reactive({
         lemma: props.token.lemma ?? '',
@@ -832,6 +910,9 @@
 
         <!-- Col 1: ID spans 2 rows -->
         <div class="at-cell at-cell--id">
+          <input type="checkbox" class="at-select" :checked="selected" title="Select (shift-click for a range)"
+                 :aria-label="'Select token ' + token.order_id"
+                 @click="$emit('toggle-select', $event.shiftKey, $event.target.checked)" tabindex="-1" />
           <a :href="urls.corpus_base_url ? urls.corpus_base_url + '?page=' + Math.ceil(token.order_id / urls.corpus_per_page) + '#tok' + token.order_id : '#tok' + token.order_id" :id="'tok' + token.order_id" class="at-order-id" tabindex="-1">{{ token.token_reference ?? token.order_id }}</a>
           <button :class="['at-review-toggle', state.needs_review && 'at-review-toggle--active']"
                   :title="state.needs_review ? (state.review_comment || 'Flagged for review') : 'Mark for review'"
@@ -1066,7 +1147,7 @@
   const config = JSON.parse(document.getElementById('pyrrha-config').textContent);
 
   createApp({
-    components: { TokenRow, Pagination },
+    components: { TokenRow, Pagination, BulkBar },
     setup() {
       const visibleColumns = config.visible_columns;
       const colLabels = { lemma: 'Lemma', POS: 'POS', morph: 'Morph', gloss: 'Gloss' };
@@ -1083,7 +1164,33 @@
       const loadError       = ref(null);
       const bookmarkTokenId = ref(null);
 
+      // ── Selection (current page only) ──
+      const selected = ref(new Set());
+      let lastToggled = null;
+      function toggleSelect(idx, shift, checked) {
+        const next = new Set(selected.value);
+        const from = shift && lastToggled !== null ? lastToggled : idx;
+        tokens.value.slice(Math.min(from, idx), Math.max(from, idx) + 1)
+          .forEach(t => checked ? next.add(t.id) : next.delete(t.id));
+        lastToggled = idx;
+        selected.value = next;
+      }
+      const allSelected = computed(() =>
+        tokens.value.length > 0 && tokens.value.every(t => selected.value.has(t.id)));
+      function toggleAll() {
+        selected.value = allSelected.value ? new Set() : new Set(tokens.value.map(t => t.id));
+      }
+      function clearSelection() { selected.value = new Set(); lastToggled = null; }
+
+      // Only the updated rows are rebuilt (new key), so other rows keep what was typed in them
+      function onBulkApplied(updated) {
+        const byId = new Map(updated.map(t => [t.id, t]));
+        tokens.value = tokens.value.map(t =>
+          byId.has(t.id) ? { ...byId.get(t.id), revision: (t.revision || 0) + 1 } : t);
+      }
+
       async function fetchPage(num) {
+        clearSelection();
         loading.value = true;
         loadError.value = null;
         const url = new URL(config.urls.data, window.location.href);
@@ -1138,17 +1245,21 @@
         tokens, page, pages, total, loading, loadError, bookmarkTokenId,
         visibleColumns, urls: config.urls, annoHeader,
         fetchPage, rowRefs, onTabRowNext, onTabRowPrev,
+        selected, toggleSelect, allSelected, toggleAll, clearSelection, onBulkApplied,
       };
     },
     template: `
       <div>
         <Pagination v-if="pages > 1 || total > 0" :page="page" :pages="pages" :total="total" :loading="loading" @goto="fetchPage" />
+        <BulkBar v-show="selected.size" :selected="[...selected]" :visible-columns="visibleColumns" :urls="urls"
+          @applied="onBulkApplied" @clear="clearSelection" />
         <div class="at-table-wrap mt-2">
           <div v-if="loading" class="at-loading">Loading…</div>
           <div v-else-if="loadError" class="at-load-error">{{ loadError }}</div>
           <template v-else>
             <div class="at-head">
-              <div class="at-th at-th--id">#</div>
+              <div class="at-th at-th--id"><input type="checkbox" class="at-select-all" :checked="allSelected"
+                @change="toggleAll" title="Select every token of this page" aria-label="Select every token of this page" /></div>
               <div class="at-th at-th--form">Form</div>
               <div class="at-th at-th--ctx">Context</div>
               <div class="at-th at-th--sim">Similar <br/>tokens</div>
@@ -1158,13 +1269,15 @@
             </div>
             <TokenRow
               v-for="(token, idx) in tokens"
-              :key="token.id"
+              :key="token.id + ':' + (token.revision || 0)"
               :ref="el => rowRefs[idx] = el"
               :token="token"
               :visible-columns="visibleColumns"
               :urls="urls"
               :page="page"
               :is-bookmarked="token.id === bookmarkTokenId"
+              :selected="selected.has(token.id)"
+              @toggle-select="(shift, checked) => toggleSelect(idx, shift, checked)"
               @tab-row-next="onTabRowNext(idx)"
               @tab-row-prev="onTabRowPrev(idx)"
             />
