@@ -21,6 +21,26 @@ from ...utils.tsv import TSV_CONFIG, stream_tsv
 from ...utils.response import stream_template
 
 
+def _serialize_tokens(corpus, tokens):
+    """ Tokens of a page, as the annotation table expects them """
+    changed = corpus.changed(tokens)
+    invalid = corpus.invalid_columns(tokens)
+    tokens_data = []
+    for tok in tokens:
+        d = tok.to_dict()
+        d["changed"] = tok.id in changed
+        # Only set by the views which called WordToken.get_similar_for_batch
+        d["similar"] = getattr(tok, "similar", 0)
+        d["similar_link"] = url_for(
+            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
+        ) if d["similar"] else None
+        d["left_context"] = tok.left_context or ""
+        d["right_context"] = tok.right_context or ""
+        d["unallowed"] = invalid[tok.id]
+        tokens_data.append(d)
+    return tokens_data
+
+
 def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
     """ Return the URL map shared between the HTML config and the data API. """
     urls = {
@@ -104,19 +124,7 @@ def tokens_correct_data(corpus_id):
     if "similar" in corpus.displayed_columns_by_name:
         WordToken.get_similar_for_batch(corpus, tokens.items)
 
-    changed = corpus.changed(tokens.items)
-
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = getattr(tok, "similar", 0)
-        d["similar_link"] = url_for(
-            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
-        ) if d["similar"] else None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
 
     return jsonify({
         "tokens": tokens_data,
@@ -165,16 +173,7 @@ def tokens_correct_unallowed_data(corpus_id, allowed_type):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -224,16 +223,7 @@ def tokens_similar_to_record_data(corpus_id, record_id):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -284,16 +274,7 @@ def tokens_similar_to_token_data(corpus_id, token_id):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -439,16 +420,7 @@ def tokens_needs_review_data(corpus_id):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -725,18 +697,7 @@ def tokens_search_data(corpus_id):
     if "similar" in corpus.displayed_columns_by_name:
         WordToken.get_similar_for_batch(corpus, tokens.items)
 
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = getattr(tok, "similar", 0)
-        d["similar_link"] = url_for(
-            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
-        ) if d["similar"] else None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
 
     return jsonify({
         "tokens": tokens_data,

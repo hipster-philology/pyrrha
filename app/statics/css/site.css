@@ -539,6 +539,13 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   padding: 4px 10px 0;
 }
 .anno-field-label--invalid { color: #c0392b; }
+.anno-dict-add {
+  margin-left: 6px; padding: 0 4px;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  color: #7a5500; background: #fffbee;
+  border: 1px solid #f5c518; border-radius: 3px; cursor: pointer;
+}
+.anno-dict-add:hover { background: #fef3c7; }
 
 /* Plain inline input (gloss) */
 .anno-input--inline {

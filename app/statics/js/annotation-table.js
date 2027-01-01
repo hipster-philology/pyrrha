@@ -72,6 +72,7 @@
     props: {
       label: String,
       fieldKey: String,
+      flagged: Boolean,           // the value, as loaded, is not in the control list
       modelValue: { type: String, default: '' },
       savedValue: { type: String, default: '' },
       autocompleteUrls: Object,
@@ -254,6 +255,9 @@
 
       const filteredSuggestions = computed(() => suggestions.value);
 
+      const showFlag = computed(() => props.flagged && !props.invalid && !addedToDict.value
+        && !!props.modelValue && !isDirty.value);
+
       const hasCustomEntry = computed(() =>
         query.value.trim() && !suggestions.value.some(item => item.value === query.value.trim())
       );
@@ -261,7 +265,7 @@
       watch(() => props.modelValue, () => { addedToDict.value = false; });
 
       return {
-        open, query, loading, activeIndex,
+        open, query, loading, activeIndex, showFlag,
         addingToDict, addedToDict,
         root, inputRef, glossRef, ddListRef,
         isDirty, filteredSuggestions, hasCustomEntry,
@@ -289,13 +293,17 @@
         <template v-else>
           <div :class="['anno-field-label',
             isDirty && !invalid && 'anno-field-label--dirty',
-            invalid && !addedToDict && 'anno-field-label--invalid']">{{ label }}</div>
+            (invalid && !addedToDict || showFlag) && 'anno-field-label--invalid']">{{ label }}<button
+              v-if="showFlag && customDictUrl" type="button" class="anno-dict-add" tabindex="-1"
+              title="Not in the list: add it to the custom dictionary" :disabled="addingToDict"
+              @mousedown.prevent="addToDict">+</button></div>
           <input
             ref="inputRef"
             :class="['anno-field-input',
               open && 'open',
               isDirty && !invalid && 'dirty',
-              invalid && !addedToDict && 'invalid']"
+              (invalid && !addedToDict || showFlag) && 'invalid']"
+            :title="showFlag ? 'Not in the ' + label + ' list' : null"
             :value="open ? query : (modelValue || '')"
             :placeholder="open ? (modelValue || '—') : '—'"
             @focus="onInputFocus"
@@ -374,6 +382,7 @@
       minRows: { type: Number, default: 1 },
       urls: Object,
       invalidFields: { type: Object, default: () => ({}) },
+      flaggedFields: { type: Object, default: () => ({}) },
     },
     emits: ['update:values', 'collapse', 'tab-row-next', 'tab-row-prev', 'save', 'dict-added'],
     setup(props, { emit, expose }) {
@@ -384,6 +393,7 @@
       const rows = ref(withKeys(ST.buildRows(current(), props.seps, props.columns, props.minRows)));
       const cells = {};           // `${rowKey}:${col}` -> AnnotationField instance
       const badParts = reactive({ lemma: [], POS: [], morph: [] });
+      const flaggedParts = reactive({ lemma: [], POS: [], morph: [] });
 
       // Values changed from outside (save response, reset): rebuild, unless rows already say the same thing
       watch(() => [props.lemma, props.POS, props.morph], () => {
@@ -430,7 +440,7 @@
       }
 
       // ── Validation: the server flags a whole column; find which parts are the unknown ones ──
-      async function locateInvalid(col) {
+      async function locateInvalid(col, target = badParts) {
         const urls = props.urls.autocomplete?.[col];
         const type = col === 'morph' ? 'morph' : 'text';
         const bad = [];
@@ -441,8 +451,16 @@
           if (!found.some(item => item.value === part)) bad.push(i);
         }));
         // Nothing individually unknown (e.g. the whole value was rejected): flag every filled part
-        badParts[col] = bad.length ? bad : rows.value.map((r, i) => (r[col] ? i : -1)).filter(i => i >= 0);
+        target[col] = bad.length ? bad : rows.value.map((r, i) => (r[col] ? i : -1)).filter(i => i >= 0);
       }
+
+      // Values already unallowed when the page was loaded
+      watch(() => props.flaggedFields, flagged => {
+        props.columns.forEach(col => {
+          if (flagged[col.toLowerCase()]) locateInvalid(col, flaggedParts);
+          else flaggedParts[col] = [];
+        });
+      }, { deep: true, immediate: true });
 
       watch(() => props.invalidFields, inv => {
         props.columns.forEach(col => {
@@ -453,10 +471,13 @@
 
       function isBad(i, col) { return badParts[col].includes(i); }
 
+      function isFlagged(i, col) { return flaggedParts[col].includes(i); }
+
       function onPartDictAdded(i, col) {
-        const idx = badParts[col].indexOf(i);
-        if (idx >= 0) badParts[col].splice(idx, 1);
-        if (badParts[col].length === 0) emit('dict-added', col);
+        const parts = badParts[col].includes(i) ? badParts : flaggedParts;
+        const idx = parts[col].indexOf(i);
+        if (idx >= 0) parts[col].splice(idx, 1);
+        if (parts[col].length === 0) emit('dict-added', col);
       }
 
       const mismatch = computed(() => {
@@ -482,7 +503,7 @@
 
       return {
         rows, labels, mismatch, setCell, savedPart, addRow, removeRow, moveRow,
-        isBad, onPartDictAdded, onTab, setCellRef,
+        isBad, isFlagged, onPartDictAdded, onTab, setCellRef,
       };
     },
     template: `
@@ -499,6 +520,7 @@
               :autocomplete-urls="urls.autocomplete?.[col]"
               :field-type="col === 'morph' ? 'morph' : 'text'"
               :invalid="isBad(i, col)"
+              :flagged="isFlagged(i, col)"
               :custom-dict-url="urls.custom_dict"
               @update:modelValue="v => setCell(row, col, v)"
               @dict-added="onPartDictAdded(i, col)"
@@ -556,6 +578,7 @@
         saveStatus: null,
         saveMessage: '',
         invalidFields: {},
+        flaggedFields: Object.fromEntries((props.token.unallowed || []).map(c => [c.toLowerCase(), true])),
         needs_review: props.token.needs_review ?? false,
         review_comment: props.token.review_comment ?? '',
         split: false,        // sub-token editor shown
@@ -734,6 +757,7 @@
             }
             saved.lemma = state.lemma; saved.POS = state.POS;
             saved.morph = state.morph; saved.gloss = state.gloss;
+            state.flaggedFields = {};   // a successful save means every value is allowed
           } else if (resp.status === 403 && data.details) {
             state.saveStatus = 'error';
             state.saveMessage = data.message || 'Invalid value';
@@ -757,8 +781,15 @@
       }
 
       function onDictAdded(field) {
+        const key = field.toLowerCase();
+        if (state.flaggedFields[key]) {
+          const flagged = { ...state.flaggedFields };
+          delete flagged[key];
+          state.flaggedFields = flagged;
+          if (!state.invalidFields[key]) return;   // nothing was being saved
+        }
         const inv = { ...state.invalidFields };
-        delete inv[field.toLowerCase()];
+        delete inv[key];
         state.invalidFields = inv;
         if (Object.keys(state.invalidFields).length === 0) save();
       }
@@ -828,7 +859,7 @@
             ref="refSub"
             :lemma="state.lemma" :POS="state.POS" :morph="state.morph"
             :saved="saved" :seps="subSeps" :columns="subColumns" :min-rows="state.splitMin"
-            :urls="urls" :invalid-fields="state.invalidFields"
+            :urls="urls" :invalid-fields="state.invalidFields" :flagged-fields="state.flaggedFields"
             @update:values="onSubValues" @collapse="onSubCollapse"
             @dict-added="onDictAdded" @save="save"
             @tab-row-next="onSubTabNext" @tab-row-prev="$emit('tab-row-prev')"
@@ -844,6 +875,7 @@
             :autocomplete-urls="acUrls.lemma" field-type="text"
             :invalid="!!state.invalidFields['lemma']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['lemma']"
             @dict-added="onDictAdded('lemma')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
@@ -853,6 +885,7 @@
             :autocomplete-urls="acUrls.POS" field-type="text"
             :invalid="!!state.invalidFields['pos']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['pos']"
             @dict-added="onDictAdded('POS')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
@@ -862,6 +895,7 @@
             :autocomplete-urls="acUrls.morph" field-type="morph"
             :invalid="!!state.invalidFields['morph']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['morph']"
             @dict-added="onDictAdded('morph')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
@@ -879,6 +913,7 @@
               v-model="state.lemma" :saved-value="saved.lemma"
               :autocomplete-urls="acUrls.lemma" field-type="text"
               :invalid="!!state.invalidFields['lemma']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['lemma']"
               @dict-added="onDictAdded('lemma')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />
@@ -887,6 +922,7 @@
               v-model="state.POS" :saved-value="saved.POS"
               :autocomplete-urls="acUrls.POS" field-type="text"
               :invalid="!!state.invalidFields['pos']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['pos']"
               @dict-added="onDictAdded('POS')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />
@@ -895,6 +931,7 @@
               v-model="state.morph" :saved-value="saved.morph"
               :autocomplete-urls="acUrls.morph" field-type="morph"
               :invalid="!!state.invalidFields['morph']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['morph']"
               @dict-added="onDictAdded('morph')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />

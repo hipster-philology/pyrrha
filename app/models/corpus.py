@@ -383,7 +383,7 @@ class Corpus(db.Model):
                 row[0] for row in query.filter(prop.contains(separator, autoescape=True))
                 .with_entities(prop).distinct()
             ]
-            invalid = set(self._unknown_after_split(allowed_type, cls, candidates))
+            invalid = set(self._unknown_after_split(allowed_type, candidates))
             explained = [value for value in candidates if value not in invalid]
             if explained:
                 query = query.filter(db.or_(
@@ -393,21 +393,18 @@ class Corpus(db.Model):
 
         return query.order_by(WordToken.order_id)
 
-    def _unknown_after_split(self, allowed_type, cls, values, chunk_size=500):
-        """ From a list of values, returns the ones for which at least one sub-element is not allowed
+    def _known_values(self, allowed_type, values, chunk_size=500):
+        """ Among the given values, the ones found in the control list or in the corpus custom dictionary
 
         :param allowed_type: A value from the set "lemma", "POS", "morph"
-        :param cls: Allowed values model matching allowed_type
-        :param values: Whole values, as found on tokens
-        :return: Values that cannot be explained by allowed or custom dictionary sub-elements
+        :param values: Values to look up
+        :rtype: set
         """
-        control_list = self.control_lists
-        parts_by_value = {value: control_list.split_value(value, allowed_type) for value in values}
-        all_parts = sorted({part for parts in parts_by_value.values() for part in parts})
-
+        cls = {"lemma": AllowedLemma, "POS": AllowedPOS, "morph": AllowedMorph}[allowed_type]
+        values = sorted(values)
         known = set()
-        for i in range(0, len(all_parts), chunk_size):
-            chunk = all_parts[i:i + chunk_size]
+        for i in range(0, len(values), chunk_size):
+            chunk = values[i:i + chunk_size]
             known.update(
                 label for (label,) in db.session.query(cls.label).filter(
                     cls.control_list == self.control_lists_id, cls.label.in_(chunk)
@@ -420,10 +417,89 @@ class Corpus(db.Model):
                     CorpusCustomDictionary.label.in_(chunk)
                 )
             )
+        return known
+
+    def _unknown_after_split(self, allowed_type, values):
+        """ From a list of values, returns the ones which are neither known as a whole nor made of \
+        known sub-elements ("de+le")
+
+        :param allowed_type: A value from the set "lemma", "POS", "morph"
+        :param values: Whole values, as found on tokens
+        :rtype: list
+        """
+        control_list = self.control_lists
+        separated = bool(control_list and control_list.separator_for(allowed_type))
+        parts_by_value = {
+            value: control_list.split_value(value, allowed_type) if separated else [value]
+            for value in set(values)
+        }
+        known = self._known_values(
+            allowed_type,
+            set(parts_by_value).union(*parts_by_value.values())
+        )
         return [
             value for value, parts in parts_by_value.items()
-            if len(parts) <= 1 or not all(part in known for part in parts)
+            if value not in known and (len(parts) <= 1 or not all(part in known for part in parts))
         ]
+
+    def validate_values(self, rows):
+        """ Check annotations against the control list and the corpus custom dictionary
+
+        :param rows: Iterable of (lemma, POS, morph, form) tuples
+        :return: One {"lemma": bool, "POS": bool, "morph": bool} per row, in the same order
+        :rtype: list
+        """
+        rows = list(rows)
+        statuses = [{"lemma": True, "POS": True, "morph": True} for _ in rows]
+        control_list = self.control_lists
+        columns = self.displayed_columns_by_name
+
+        metadata_filtered = set()
+        ignored_lemma = []
+        if control_list:
+            if control_list.filter_metadata:
+                metadata_filtered = {
+                    index for index, row in enumerate(rows)
+                    if row[3] and re.match(control_list.re_filter_metadata, row[3])
+                }
+            if control_list.filter_ignore:
+                ignored_lemma.append(ControlLists.re_filter_ignore)
+            if control_list.filter_punct:
+                ignored_lemma.append(ControlLists.re_filter_punct)
+            if control_list.filter_numeral:
+                ignored_lemma.append(ControlLists.re_filter_numeral)
+
+        for position, category in enumerate(("lemma", "POS", "morph")):
+            # Nothing to check if the column is unknown to the corpus or has no list of accepted values
+            if category not in columns or self.get_allowed_values(category).first() is None:
+                continue
+            to_check = {}
+            for index, row in enumerate(rows):
+                value = row[position]
+                if index in metadata_filtered or value is None:
+                    continue
+                if category == "lemma" and (not value or any(re.match(regex, value) for regex in ignored_lemma)):
+                    continue
+                to_check[index] = value
+            unknown = set(self._unknown_after_split(category, to_check.values()))
+            for index, value in to_check.items():
+                if value in unknown:
+                    statuses[index][category] = False
+        return statuses
+
+    def invalid_columns(self, tokens):
+        """ Columns of each token holding a value which is not allowed. Empty values are not reported.
+
+        :param tokens: WordToken of this corpus
+        :return: {token id: [column names]}
+        :rtype: dict
+        """
+        tokens = list(tokens)
+        statuses = self.validate_values((tok.lemma, tok.POS, tok.morph, tok.form) for tok in tokens)
+        return {
+            token.id: [column for column, valid in status.items() if not valid and getattr(token, column)]
+            for token, status in zip(tokens, statuses)
+        }
 
     def get_needs_review(self):
         """ Return all tokens in this corpus flagged for review """
@@ -1251,69 +1327,7 @@ class WordToken(db.Model):
         :return: Dictionary of status
         :rtype: dict
         """
-        allowed_lemma, allowed_POS, allowed_morph = corpus.get_allowed_values("lemma"), \
-                                                    corpus.get_allowed_values("POS"), \
-                                                    corpus.get_allowed_values("morph")
-
-        statuses = {
-            "lemma": True,
-            "POS": True,
-            "morph": True
-        }
-        allowed_column = corpus.displayed_columns_by_name
-        current_controlList = corpus.control_lists
-        metadata_filtered = (
-            form
-            and current_controlList
-            and current_controlList.filter_metadata
-            and re.match(current_controlList.re_filter_metadata, form)
-        )
-        def is_known(category, value):
-            """ Value is allowed by the control list or by the corpus custom dictionary """
-            return (
-                corpus.has_custom_dictionary_value(category, value)
-                or corpus.get_allowed_values(category, label=value).count() > 0
-            )
-
-        def is_known_or_composed(category, value):
-            """ Whole value is known, or, if the control list has a separator, every part of it is """
-            if is_known(category, value):
-                return True
-            if current_controlList and current_controlList.separator_for(category):
-                parts = current_controlList.split_value(value, category)
-                return len(parts) > 1 and all(is_known(category, part) for part in parts)
-            return False
-
-        if not metadata_filtered:
-            if (lemma  # If we changed the lemma
-                and "lemma" in allowed_column  # And if the lemma is a column known to the project
-                and allowed_lemma.count()  # And if we have a list of accepted lemma
-                ):
-                regex_liste = []
-                if current_controlList:
-                    if current_controlList.filter_ignore:
-                        regex_liste.append(ControlLists.re_filter_ignore)
-                    if current_controlList.filter_punct:
-                        regex_liste.append(ControlLists.re_filter_punct)
-                    if current_controlList.filter_numeral:
-                        regex_liste.append(ControlLists.re_filter_numeral)
-                ignored_by_regex = any(re.match(regex, lemma) for regex in regex_liste)
-                if not ignored_by_regex and not is_known_or_composed("lemma", lemma):
-                    statuses["lemma"] = False
-
-            if POS is not None \
-                and "POS" in allowed_column \
-                and allowed_POS.count() > 0 \
-                and not is_known_or_composed("POS", POS):
-                statuses["POS"] = False
-
-            if morph is not None \
-                and "morph" in allowed_column \
-                and allowed_morph.count() > 0 \
-                and not is_known_or_composed("morph", morph):
-                statuses["morph"] = False
-
-        return statuses
+        return corpus.validate_values([(lemma, POS, morph, form)])[0]
 
     @staticmethod
     def add_batch(corpus_id, word_tokens_dict, context_left=None, context_right=None, order_id_offset: int = 0):
