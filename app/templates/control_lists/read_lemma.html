@@ -15,7 +15,7 @@
       <div class="col-md-3">
         <button class="btn btn-outline-info" id="show_lemma"><i class="fa fa-pencil-square-o"></i> {{ _('Add new lemma') }}</button></div>
       <div class="col-md-3" style="display: none;" id="show_lemma_container">
-        <textarea name="lemmas" class="form-control" placeholder="{{ _('One lemma per line') }}" aria-label="{{ _('Add new lemma') }}" id="submit_lemma_textarea"></textarea>
+        <textarea name="lemmas" class="form-control" placeholder="{{ _('One lemma per line, optionally followed by a tabulation and a gloss') }}" aria-label="{{ _('Add new lemma') }}" id="submit_lemma_textarea"></textarea>
         <button type="submit" class="btn btn-primary" style="margin-top: 1em;" id="submit_lemma">{{ _('Save the new lemmas') }}</button>
         <div>
           <span id="lemma_saving" class="hidden-default lemma_badge text-secondary border-secondary border rounded badge"><i class="fa fa-spinner fa-spin"></i> {{ _('Saving') }}</span>
@@ -55,11 +55,11 @@
     <ul id="lemma-list">
     {%- if can_edit %}
     {%- for token in allowed_values.items %}
-        <li><a class="rm-lem" href="{{url_for('control_lists_bp.lemma_list', control_list_id=control_list.id, id=token.id)}}"><i aria-label="{{ _('Remove') }}" class="fa fa-trash-o"></i></a>&nbsp;{{token.label}}</li>
+        <li><a class="rm-lem" href="{{url_for('control_lists_bp.lemma_list', control_list_id=control_list.id, id=token.id)}}"><i aria-label="{{ _('Remove') }}" class="fa fa-trash-o"></i></a>&nbsp;{{token.label}}{% if token.readable %} <small class="text-muted">{{token.readable}}</small>{% endif %}</li>
     {% endfor -%}
     {% else %}
     {%- for token in allowed_values.items %}
-        <li>{{token.label}}</li>
+        <li>{{token.label}}{% if token.readable %} <small class="text-muted">{{token.readable}}</small>{% endif %}</li>
     {% endfor -%}
     {% endif -%}
     </ul>

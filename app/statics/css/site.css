@@ -626,6 +626,9 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   text-transform: uppercase; letter-spacing: 0.06em;
 }
 
+/* Lemma glosses are sentences, not tags */
+.anno-field[data-field="lemma"] .dd-item-label { text-transform: none; letter-spacing: 0; }
+
 /* ── Save / actions ──────────────────────────────────────────────────────── */
 
 .save-btn {

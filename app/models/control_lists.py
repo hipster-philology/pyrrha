@@ -366,11 +366,13 @@ class AllowedLemma(db.Model):
     :param id: ID of the Allowed Lemma (Optional)
     :param label: Allowed Lemma Value
     :param label_uniform: Normalized value of label, which allows for plaintext search
+    :param readable: Gloss shown to annotators, to tell homographs apart
     :param corpus: ID of the corpus this AllowedLemma is related to
     """
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     label = db.Column(db.String(128), nullable=False)
     label_uniform = db.Column(db.String(128))
+    readable = db.Column(db.String(1024))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
 
     __table_args__ = (
@@ -385,38 +387,57 @@ class AllowedLemma(db.Model):
         return rv
 
     @staticmethod
+    def parse_line(line: str):
+        """ Split an input line "lemma" or "lemma<TAB>gloss"
+
+        :return: (lemma, gloss or None)
+        """
+        if "\t" not in line:
+            return line, None
+        label, gloss = line.split("\t", 1)
+        return label.strip(), gloss.strip() or None
+
+    @staticmethod
     def add_batch(allowed_values, control_lists_id, _commit=False):
         """ Add a batch of allowed values
 
-        :param allowed_values: List of dictionary with label and readable keys
+        :param allowed_values: List of lemmas, each optionally followed by a tabulation and a gloss
         :param control_lists_id: Id of the Control List
         :param _commit: Force commit (Default: false)
-        :return: List of lemmas that already existed and were skipped
+        :return: List of lemmas that already existed and were skipped (a new gloss updates them instead)
         """
-        if len(allowed_values) != len(set(allowed_values)):
+        parsed = [AllowedLemma.parse_line(value) for value in allowed_values]
+        labels = [label for label, _ in parsed]
+        if len(labels) != len(set(labels)):
             raise PyrrhaError("Following values are duplicated: " + ", ".join(
                 [
                     lemma
-                    for lemma, cnt in Counter(allowed_values).items()
+                    for lemma, cnt in Counter(labels).items()
                     if cnt > 1
                 ]
             ))
         # Skip lemmas already in the list instead of failing on the unique index
-        existing = set()
-        values = list(allowed_values)
-        for start in range(0, len(values), 500):
+        existing = {}
+        for start in range(0, len(labels), 500):
             existing.update(
-                label for (label,) in db.session.query(AllowedLemma.label).filter(
+                (allowed.label, allowed) for allowed in AllowedLemma.query.filter(
                     AllowedLemma.control_list == control_lists_id,
-                    AllowedLemma.label.in_(values[start:start + 500])
+                    AllowedLemma.label.in_(labels[start:start + 500])
                 )
             )
-        skipped = [item for item in values if item in existing]
+        skipped = []
+        for label, gloss in parsed:
+            if label in existing:
+                if gloss and existing[label].readable != gloss:
+                    existing[label].readable = gloss
+                else:
+                    skipped.append(label)
         db.session.bulk_insert_mappings(
             AllowedLemma,
             [
-                dict(label=item, control_list=control_lists_id, label_uniform=unidecode.unidecode(item))
-                for item in values if item not in existing
+                dict(label=label, readable=gloss, control_list=control_lists_id,
+                     label_uniform=unidecode.unidecode(label))
+                for label, gloss in parsed if label not in existing
             ]
         )
         if _commit:
@@ -435,10 +456,14 @@ class AllowedLemma(db.Model):
         """
         return "\n".join(
             [
-                allowed.label
+                allowed.to_line()
                 for allowed in query.order_by(AllowedLemma.id).all()
             ]
         )
+
+    def to_line(self):
+        """ The lemma as written in the input format """
+        return "{}\t{}".format(self.label, self.readable) if self.readable else self.label
 
 
 class AllowedPOS(db.Model):

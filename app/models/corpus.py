@@ -1316,7 +1316,7 @@ class WordToken(db.Model):
                 # If there is accents however, we look into original accentued value
                 else:
                     query_fields = [AllowedLemma.label]
-                retrieve_fields = [AllowedLemma.label]
+                retrieve_fields = [AllowedLemma.label, AllowedLemma.readable]
 
         query = cls.query.with_entities(*retrieve_fields)
 

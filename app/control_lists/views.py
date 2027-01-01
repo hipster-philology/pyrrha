@@ -87,7 +87,12 @@ def lemma_list(control_list_id):
         form = request.get_json().get("lemmas", None)
         if not form:
             return abort(400, jsonify({"message": _("No lemma were passed.")}))
-        lemmas = list(set(form.split()))
+        # A line with a tabulation is "lemma<TAB>gloss"; other lines may hold several lemmas
+        lemmas = list({
+            lemma
+            for line in form.splitlines()
+            for lemma in ([line.strip(" \r")] if "\t" in line.strip() else line.split())
+        })
         try:
             skipped = AllowedLemma.add_batch(lemmas, control_list.id, _commit=True)
             if skipped:
@@ -197,8 +202,8 @@ def edit(cl_id, allowed_type, control_list):
 
     values = control_list.get_allowed_values(allowed_type=allowed_type, order_by="id")
     if allowed_type == "lemma":
-        format_message = _("This should be formatted as a list of lemma separated by new line")
-        values = "\n".join([d.label for d in values])
+        format_message = _("This should be formatted as a list of lemma separated by new line, each optionally followed by a tabulation and a gloss")
+        values = "\n".join([d.to_line() for d in values])
     elif allowed_type == "POS":
         format_message = _("This should be formatted as a list of POS separated by comma and no space")
         values = ",".join([d.label for d in values])
