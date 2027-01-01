@@ -1570,15 +1570,24 @@ class WordToken(db.Model):
         ])
 
     @staticmethod
-    def get_similar_to_record(change_record):
+    def get_similar_to_record(change_record, scope="form"):
         """ Get tokens which shares similarity with ChangeRecord
 
         :param change_record: Change Record that we want to match against
         :type change_record: ChangeRecord
+        :param scope: "form" for tokens with the same form, "lemma" for tokens with the lemma which was
+            corrected, whatever their form
         :return: Word tokens
         :rtype: db.BaseQuery
         """
         changed = change_record.changed
+        if scope == "lemma":
+            corrected = "lemma" in changed and bool(change_record.lemma)
+            return db.session.query(WordToken).filter(
+                WordToken.corpus == change_record.corpus,
+                WordToken.lemma == change_record.lemma if corrected else db.false(),
+                WordToken.id != change_record.word_token_id
+            ).order_by(WordToken.order_id)
         # if we have changed more than the lemma, but lemma was changed
         # We might want to include in the batch change corrected POS and/or Morph
         if "lemma" in changed and len(changed) > 0:
@@ -1828,6 +1837,11 @@ class ChangeRecord(db.Model):
         """
         return WordToken.get_similar_to_record(self).count()
 
+    @property
+    def similar_lemma_remaining(self):
+        """ Count other tokens still holding the lemma which was corrected """
+        return WordToken.get_similar_to_record(self, scope="lemma").count()
+
     @staticmethod
     def track(user, token, lemma_new, POS_new, morph_new, gloss_new=None):
         """ Save the history of change for the token
@@ -1868,28 +1882,34 @@ class ChangeRecord(db.Model):
             if getattr(self, attr) != getattr(self, attr+"_new")
         ]
 
-    def apply_changes_to(self, user_id, token_ids):
+    def apply_changes_to(self, user_id, token_ids, columns=None):
         """ Apply the changes recorded by this instance to other tokens
 
         :param user_id: The ID of the user performing the change
         :type user_id: int
         :param token_ids: List of tokens ID to be updated
         :type token_ids: [str]
+        :param columns: Restrict the changes to these attributes
         :return: List of updated tokens
         """
         changed = []
         if not len(token_ids):
             return changed
-        watch = {attr: (getattr(self, attr), getattr(self, attr+"_new")) for attr in self.changed}
+        watch = {
+            attr: (getattr(self, attr), getattr(self, attr+"_new"))
+            for attr in self.changed
+            if columns is None or attr in columns
+        }
         for token in db.session.query(WordToken).filter(
             db.and_(
                 WordToken.id.in_(tuple([int(i) for i in token_ids])),
                 WordToken.corpus == self.corpus
             )
         ).all():
-            apply = {"user_id": user_id, "token_id": token.id, "corpus_id": token.corpus}
-            apply.update({attr: val[1] for attr, val in watch.items() if val[0] == getattr(token, attr)})
-            WordToken.update(**apply)
+            values = {attr: val[1] for attr, val in watch.items() if val[0] == getattr(token, attr)}
+            if not values:
+                continue
+            WordToken.update(user_id=user_id, token_id=token.id, corpus_id=token.corpus, **values)
             changed.append(token)
         return changed
 

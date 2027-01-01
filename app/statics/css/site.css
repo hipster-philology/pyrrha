@@ -501,6 +501,7 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   transition: background 0.15s;
 }
 .at-sim-hint:hover { background: #dbeafe; color: #1e40af; }
+.at-sim-hint--lemma { grid-row: auto; }
 
 /* ── Annotation fields ──────────────────────────────────────────────────── */
 

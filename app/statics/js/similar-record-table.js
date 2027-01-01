@@ -39,7 +39,10 @@
         loading.value   = true;
         loadError.value = null;
         try {
-          const data = await fetch(`${cfg.data_url}?page=${p}&limit=100`).then(r => r.json());
+          const url = new URL(cfg.data_url, window.location.href);   // may already hold a query (?scope=)
+          url.searchParams.set('page', String(p));
+          url.searchParams.set('limit', '100');
+          const data = await fetch(url).then(r => r.json());
           tokens.value   = data.tokens;
           page.value     = data.page;
           pages.value    = data.pages;

@@ -573,6 +573,7 @@
         similarLink: props.token.similar_link ?? null,
         similarRecordLink: null,   // set only from save response → tokens_similar_to_record
         similarRecordCount: 0,
+        similarLemma: null,        // { count, lemma, link }, set from the save response
         changed: props.token.changed ?? false,
         saving: false,
         saveStatus: null,
@@ -728,6 +729,7 @@
         state.invalidFields = {};
         state.similarRecordLink = null;
         state.similarRecordCount = 0;
+        state.similarLemma = null;
         const body = new FormData();
         if (hasLemma.value)  body.append('lemma', state.lemma);
         if (hasPOS.value)    body.append('POS',   state.POS);
@@ -749,6 +751,7 @@
                 state.similarRecordCount = data.similar.count;
               }
             }
+            state.similarLemma = data.similar_lemma ?? null;
             if (data.token) {
               state.lemma = data.token.lemma ?? '';
               state.POS   = data.token.POS   ?? '';
@@ -966,6 +969,12 @@
             <path d="M8 7v5M8 5h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span>{{ state.similarRecordCount }} similar token{{ state.similarRecordCount > 1 ? 's' : '' }} share this form — click to apply the same correction</span>
+        </a>
+
+        <a v-if="state.similarLemma"
+           :id="'token_' + token.id + '_lemma_hint'"
+           :href="state.similarLemma.link" class="at-cell at-sim-hint at-sim-hint--lemma" tabindex="-1">
+          <span>{{ state.similarLemma.count }} other token{{ state.similarLemma.count > 1 ? 's have' : ' has' }} the lemma “{{ state.similarLemma.lemma }}” — click to change only the lemma</span>
         </a>
 
         <!-- Review panel — full-width row, shown when user opens the review flag form -->

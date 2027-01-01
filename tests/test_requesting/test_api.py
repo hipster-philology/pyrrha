@@ -55,7 +55,9 @@ class TestAPI(TestBase):
             {'token': {'form': 'seint', 'morph': 'None', 'context': 'De seint Martin mout doit', 'lemma': 'martin',
                        'POS': 'ADJqua', 'order_id': 2, 'id': 2, 'corpus': 1, 'gloss': None,
                        'needs_review': False, 'review_comment': None, 'token_reference': None, 'no_space_after': False},
-             'similar': {'count': 3, 'link': '/corpus/1/tokens/changes/similar/1'}}
+             'similar': {'count': 3, 'link': '/corpus/1/tokens/changes/similar/1'},
+             'similar_lemma': {'count': correction['similar_lemma']['count'], 'lemma': 'saint',
+                               'link': '/corpus/1/tokens/changes/similar/1?scope=lemma'}}
         )
         corr_similar = json.loads(
             self.client.post(

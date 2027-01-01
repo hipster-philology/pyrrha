@@ -185,6 +185,14 @@ def tokens_correct_unallowed_data(corpus_id, allowed_type):
 
 
 
+def _similar_scope():
+    """ Which tokens a recorded change is to be applied to: same "form" or same "lemma" """
+    scope = request.args.get("scope", "form")
+    if scope not in ("form", "lemma"):
+        abort(400)
+    return scope
+
+
 @main.route('/corpus/<int:corpus_id>/tokens/changes/similar/<int:record_id>')
 @login_required
 @requires_corpus_access("corpus_id")
@@ -192,23 +200,28 @@ def tokens_similar_to_record(corpus_id, record_id):
     corpus = Corpus.query.filter_by(**{"id": corpus_id}).first()
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
     visible_cols = list(corpus.displayed_columns_by_name.keys())
+    scope = _similar_scope()
+    counts = {"form": record.similar_remaining, "lemma": record.similar_lemma_remaining}
     pyrrha_config = {
         "corpus_id": corpus.id,
         "visible_columns": visible_cols,
-        "data_url": url_for("main.tokens_similar_to_record_data", corpus_id=corpus.id, record_id=record_id),
-        "apply_url": url_for("main.tokens_correct_from_record", corpus_id=corpus.id, record_id=record_id),
+        "data_url": url_for("main.tokens_similar_to_record_data", corpus_id=corpus.id, record_id=record_id,
+                            scope=scope),
+        "apply_url": url_for("main.tokens_correct_from_record", corpus_id=corpus.id, record_id=record_id,
+                             scope=scope),
         "record": {
             "lemma":     record.lemma,     "lemma_new":  record.lemma_new,
-            "POS":       record.POS,       "POS_new":    record.POS_new,
-            "morph":     record.morph,     "morph_new":  record.morph_new,
+            # Only the lemma is applied to tokens which merely share the lemma
+            "POS":       record.POS,       "POS_new":    record.POS_new if scope == "form" else record.POS,
+            "morph":     record.morph,     "morph_new":  record.morph_new if scope == "form" else record.morph,
             "user":      "{}.{}".format(record.user.first_name[0], record.user.last_name),
             "created_on": str(record.created_on),
-            "similar_remaining": record.similar_remaining,
+            "similar_remaining": counts[scope],
         },
     }
     return render_template_with_nav_info(
         'main/tokens_similar_to_record.html',
-        corpus=corpus, record=record,
+        corpus=corpus, record=record, scope=scope, counts=counts,
         pyrrha_config=pyrrha_config
     )
 
@@ -219,7 +232,7 @@ def tokens_similar_to_record(corpus_id, record_id):
 def tokens_similar_to_record_data(corpus_id, record_id):
     corpus = Corpus.query.filter_by(**{"id": corpus_id}).first()
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
-    tokens = WordToken.get_similar_to_record(change_record=record).paginate(
+    tokens = WordToken.get_similar_to_record(change_record=record, scope=_similar_scope()).paginate(
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
@@ -315,10 +328,17 @@ def tokens_correct_single(corpus_id, token_id):
         else:
             similar = None
 
-        return jsonify({
-            "token": token.to_dict(),
-            "similar": similar
-        })
+        reply = {"token": token.to_dict(), "similar": similar}
+        lemma_count = change_record.similar_lemma_remaining if similar is not None else 0
+        if lemma_count:
+            reply["similar_lemma"] = {
+                "count": lemma_count,
+                "lemma": change_record.lemma,
+                "link": url_for(".tokens_similar_to_record", corpus_id=corpus_id, record_id=change_record.id,
+                                scope="lemma")
+            }
+
+        return jsonify(reply)
     except WordToken.ValidityError as E:
         response = jsonify({"status": False, "message": E.msg, "details": E.statuses, "new-values": E.invalid_columns})
         response.status_code = 403
@@ -354,7 +374,10 @@ def tokens_correct_from_record(corpus_id, record_id):
         for i in token_ids
     ):
         abort(400)
-    changed = record.apply_changes_to(user_id=current_user.id, token_ids=token_ids)
+    changed = record.apply_changes_to(
+        user_id=current_user.id, token_ids=token_ids,
+        columns=["lemma"] if _similar_scope() == "lemma" else None
+    )
     return jsonify([word_token.to_dict() for word_token in changed])
 
 

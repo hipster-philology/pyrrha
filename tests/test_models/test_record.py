@@ -155,3 +155,31 @@ class TestChangeRecord(TestModels):
 
 
 
+
+    def test_apply_lemma_only_across_forms(self):
+        """ Lemma scope reaches every form holding the old lemma and changes nothing else """
+        self.load_fixtures()
+        self.db.session.add(WordToken(
+            corpus=1, form="Cels", lemma="cel", morph="other", POS="x", label_uniform="cel",
+            left_context="_", right_context="_"
+        ))
+        self.db.session.commit()
+        _, record = WordToken.update(
+            user_id=1, token_id=6, corpus_id=1, lemma="cil", POS="n", morph="smn"
+        )
+        similar = WordToken.get_similar_to_record(record, scope="lemma").all()
+        self.assertEqual([t.id for t in similar], [7, 8, 9])
+        self.assertEqual(record.similar_lemma_remaining, 3)
+        changed = record.apply_changes_to(user_id=1, token_ids=[1, 7, 9], columns=["lemma"])
+        self.assertEqual(
+            sorted((t.id, t.lemma, t.POS, t.morph) for t in changed),
+            [(7, "cil", "p", "smn"), (9, "cil", "x", "other")],
+            "Token 1 does not hold the old lemma; POS is not touched"
+        )
+
+    def test_lemma_scope_is_empty_without_lemma_change(self):
+        self.load_fixtures()
+        _, record = WordToken.update(
+            user_id=1, token_id=6, corpus_id=1, lemma="cel", POS="n", morph="smn"
+        )
+        self.assertEqual(record.similar_lemma_remaining, 0)

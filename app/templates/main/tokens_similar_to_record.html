@@ -59,7 +59,21 @@
     </tbody>
 </table>
 
-<h2>{{ _('Similar matching:') }} {{record.similar_remaining}}</h2>
+<h2>{{ _('Similar matching:') }} {{ counts[scope] }}</h2>
+
+{% if "lemma" in visible and record.lemma and record.lemma != record.lemma_new %}
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link scope-form {% if scope == 'form' %}active{% endif %}" href="{{ url_for('main.tokens_similar_to_record', corpus_id=corpus.id, record_id=record.id) }}">{{ _('Same form') }} ({{ counts["form"] }})</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link scope-lemma {% if scope == 'lemma' %}active{% endif %}" href="{{ url_for('main.tokens_similar_to_record', corpus_id=corpus.id, record_id=record.id, scope='lemma') }}">{{ _('Same lemma') }} ({{ counts["lemma"] }})</a>
+    </li>
+</ul>
+{% if scope == "lemma" %}
+<p><small>{{ _('Every token with the old lemma, whatever its form. Only the lemma is changed.') }}</small></p>
+{% endif %}
+{% endif %}
 
 <div id="similar-record-table"></div>
 <script type="application/json" id="pyrrha-config">{{ pyrrha_config | tojson | safe }}</script>
