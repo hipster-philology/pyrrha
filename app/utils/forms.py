@@ -1,3 +1,4 @@
+import re
 from typing import List, Optional
 from csv import DictReader
 from sqlalchemy import func
@@ -25,16 +26,19 @@ def strip_or_none(string: Optional[str]) -> Optional[str]:
     return string
 
 
-def prepare_search_string(string: str) -> List[str]:
+def prepare_search_string(string: str, spaced_only: bool = False) -> List[str]:
     """ Transform a search string into a list of strings if "|" was used inside the string
 
     Agrees with escaped pipes.
 
     :param string: String to prepare
+    :param spaced_only: Only a pipe surrounded by spaces means OR; other pipes are part of the value
+        (morphology values such as "Mood=Sub|Number=Sing")
     :return: List of strings to search for
     """
     value = string.replace('\\|', '¤$¤')
-    value = [v.replace('¤$¤', '|') for v in value.split('|')]
+    parts = re.split(r"\s+\|\s+", value) if spaced_only else value.split('|')
+    value = [v.replace('¤$¤', '|') for v in parts]
     return value
 
 

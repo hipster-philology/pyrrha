@@ -756,7 +756,7 @@ class Corpus(db.Model):
 
             # split values with the '|' OR operator but keep escaped '\|' ones
             if value:
-                fields[name] = prepare_search_string(value)
+                fields[name] = prepare_search_string(value, spaced_only=name == "morph")
 
         # all search combinations
         fields: List[List[Tuple[str, str]]] = [
