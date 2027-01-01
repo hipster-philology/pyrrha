@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pyrrha 5.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:07+0100\n"
+"POT-Creation-Date: 2027-01-01 16:59+0100\n"
 "PO-Revision-Date: 2026-10-04 10:43+0200\n"
 "Last-Translator: Pyrrha contributors\n"
 "Language: fr\n"
@@ -333,7 +333,7 @@ msgstr "Envoyer le message"
 msgid "Rename"
 msgstr "Renommer"
 
-#: app/control_lists/views.py:43 app/control_lists/views.py:307
+#: app/control_lists/views.py:43 app/control_lists/views.py:320
 msgid "You are not an owner of the list."
 msgstr "Vous n'êtes pas propriétaire de cette liste."
 
@@ -341,103 +341,109 @@ msgstr "Vous n'êtes pas propriétaire de cette liste."
 msgid "No lemma were passed."
 msgstr "Aucun lemme n'a été transmis."
 
-#: app/control_lists/views.py:94 app/control_lists/views.py:96
+#: app/control_lists/views.py:99 app/control_lists/views.py:101
 msgid "Data saved"
 msgstr "Données enregistrées"
 
-#: app/control_lists/views.py:95
+#: app/control_lists/views.py:100
 #, python-format
 msgid "%(count)s already existing lemma(s) skipped"
 msgstr "%(count)s lemme(s) déjà existant(s) ignoré(s)"
 
-#: app/control_lists/views.py:104
+#: app/control_lists/views.py:109
 msgid ""
 "One of the lemma you submitted already exist. Remove this lemma and "
 "resubmit."
 msgstr "Un des lemmes soumis existe déjà. Retirez-le puis soumettez à nouveau."
 
-#: app/control_lists/views.py:106
+#: app/control_lists/views.py:111
 msgid "Database error. Contact the administrator."
 msgstr "Erreur de base de données. Contactez l'administrateur·ice."
 
-#: app/control_lists/views.py:109
+#: app/control_lists/views.py:114
 msgid "Unknown Error"
 msgstr "Erreur inconnue"
 
-#: app/control_lists/views.py:140
+#: app/control_lists/views.py:145
 msgid "The category you selected is wrong petit coquin !"
 msgstr "La catégorie sélectionnée est incorrecte, petit coquin !"
 
-#: app/control_lists/views.py:192
+#: app/control_lists/views.py:197
 msgid "Control List Updated"
 msgstr "Liste de contrôle mise à jour"
 
-#: app/control_lists/views.py:194
+#: app/control_lists/views.py:199
 #, python-format
 msgid "A Pyrrha error occurred: %(error)s"
 msgstr "Une erreur Pyrrha s'est produite : %(error)s"
 
-#: app/control_lists/views.py:196
+#: app/control_lists/views.py:201
 msgid "An unknown error occurred"
 msgstr "Une erreur inconnue s'est produite"
 
-#: app/control_lists/views.py:200 app/templates/main/corpus_new.html:307
-msgid "This should be formatted as a list of lemma separated by new line"
-msgstr "Ce doit être une liste de lemmes séparés par des retours à la ligne"
+#: app/control_lists/views.py:205 app/templates/main/corpus_new.html:307
+msgid ""
+"This should be formatted as a list of lemma separated by new line, each "
+"optionally followed by a tabulation and a gloss"
+msgstr ""
+"Ce doit être une liste de lemmes séparés par des retours à la ligne, "
+"chacun pouvant être suivi d’une tabulation et d’une glose"
 
-#: app/control_lists/views.py:203
+#: app/control_lists/views.py:208
 msgid "This should be formatted as a list of POS separated by comma and no space"
 msgstr "Ce doit être une liste de POS séparées par des virgules, sans espace"
 
-#: app/control_lists/views.py:206
+#: app/control_lists/views.py:211
 msgid ""
 "The TSV should at least have the header : label and could have a readable"
-" column for human"
+" column for human, and a POS column listing, separated by spaces, the POS"
+" each value can be used with"
 msgstr ""
 "Le TSV doit au moins avoir l'en-tête : label, et peut avoir une colonne "
-"readable pour les humains"
+"readable pour les humains, ainsi qu'une colonne POS listant, séparés par "
+"des espaces, les POS avec lesquels chaque valeur peut être employée"
 
-#: app/control_lists/views.py:270
+#: app/control_lists/views.py:283
 msgid "The email has been sent to the control list administrators."
 msgstr "Le message a été envoyé aux administrateur·ices de la liste de contrôle."
 
-#: app/control_lists/views.py:290
+#: app/control_lists/views.py:303
 msgid "The name of the list has been updated."
 msgstr "Le nom de la liste a été mis à jour."
 
-#: app/control_lists/views.py:292
+#: app/control_lists/views.py:305
 msgid "There was an error when we tried to rename your control list."
 msgstr "Une erreur s'est produite lors du renommage de votre liste de contrôle."
 
-#: app/control_lists/views.py:310
+#: app/control_lists/views.py:323
 msgid "This list is already public or submitted."
 msgstr "Cette liste est déjà publique ou en cours de publication."
 
-#: app/control_lists/views.py:333
+#: app/control_lists/views.py:346
 msgid "The email has been sent to the administrators."
 msgstr "Le message a été envoyé aux administrateur·ices."
 
-#: app/control_lists/views.py:337
+#: app/control_lists/views.py:350
 msgid "There was an error during the messaging step"
 msgstr "Une erreur s'est produite lors de l'envoi du message"
 
-#: app/control_lists/views.py:349
+#: app/control_lists/views.py:362
 msgid "You do not have the rights for this action."
 msgstr "Vous n'avez pas les droits nécessaires pour cette action."
 
-#: app/control_lists/views.py:351
+#: app/control_lists/views.py:364
 msgid "This list is already public."
 msgstr "Cette liste est déjà publique."
 
-#: app/control_lists/views.py:357
+#: app/control_lists/views.py:370
 msgid "This list is now public."
 msgstr "Cette liste est maintenant publique."
 
-#: app/control_lists/views.py:360
+#: app/control_lists/views.py:373
 msgid "There was an error during the update."
 msgstr "Une erreur s'est produite lors de la mise à jour."
 
-#: app/control_lists/views.py:411
+#: app/control_lists/views.py:424
 msgid "The filters have been updated."
 msgstr "Les filtres ont été mis à jour."
 
@@ -551,19 +557,19 @@ msgstr "Les modifications ont été enregistrées."
 msgid "Pending corpus '%(name)s' deleted."
 msgstr "Le corpus en attente « %(name)s » a été supprimé."
 
-#: app/main/views/tokens.py:350
+#: app/main/views/tokens.py:355 app/main/views/tokens.py:399
 msgid "One of the values is too long to be saved."
 msgstr "Une des valeurs est trop longue pour être enregistrée."
 
-#: app/main/views/tokens.py:765 app/main/views/tokens.py:819
+#: app/main/views/tokens.py:799 app/main/views/tokens.py:853
 msgid "The form has been updated."
 msgstr "La forme a été mise à jour."
 
-#: app/main/views/tokens.py:791
+#: app/main/views/tokens.py:825
 msgid "The form has been deleted."
 msgstr "La forme a été supprimée."
 
-#: app/main/views/tokens.py:793
+#: app/main/views/tokens.py:827
 msgid "The form was not matched"
 msgstr "La forme ne correspond pas"
 
@@ -571,11 +577,11 @@ msgstr "La forme ne correspond pas"
 msgid "You have not admin access to this corpus."
 msgstr "Vous n'avez pas les droits d'administration sur ce corpus."
 
-#: app/models/corpus.py:1511
+#: app/models/corpus.py:1693 app/models/corpus.py:1759
 msgid "No value where changed"
 msgstr "Aucune valeur n'a été modifiée"
 
-#: app/models/corpus.py:1516
+#: app/models/corpus.py:1703 app/models/corpus.py:1768
 #, python-format
 msgid "Invalid value in %(columns)s"
 msgstr "Valeur invalide dans : %(columns)s"
@@ -1088,14 +1094,14 @@ msgid ""
 " or made only of punctuation or digits, is never split. Leave a column "
 "empty to never split it."
 msgstr ""
-"Un lemme, un POS ou une morphologie tel que <code>de+le</code> (pour le token "
-"<em>du</em>) est lu comme plusieurs sous-tokens : il est valide si chacune de "
-"ses parties figure dans la liste de contrôle, et le tableau d'annotation "
-"permet d'éditer chaque partie. Les parties sont alignées entre les colonnes : "
-"le premier lemme, POS et morphologie décrivent le premier sous-token. Une "
-"valeur qui figure telle quelle dans la liste de contrôle, ou composée "
-"uniquement de ponctuation ou de chiffres, n'est jamais découpée. Laissez une "
-"colonne vide pour ne jamais la découper."
+"Un lemme, un POS ou une morphologie tel que <code>de+le</code> (pour le "
+"token <em>du</em>) est lu comme plusieurs sous-tokens : il est valide si "
+"chacune de ses parties figure dans la liste de contrôle, et le tableau "
+"d'annotation permet d'éditer chaque partie. Les parties sont alignées "
+"entre les colonnes : le premier lemme, POS et morphologie décrivent le "
+"premier sous-token. Une valeur qui figure telle quelle dans la liste de "
+"contrôle, ou composée uniquement de ponctuation ou de chiffres, n'est "
+"jamais découpée. Laissez une colonne vide pour ne jamais la découper."
 
 #: app/templates/control_lists/ignore_filter.html:73
 #: app/templates/control_lists/information_read.html:25
@@ -1105,7 +1111,7 @@ msgstr ""
 #: app/templates/main/corpus_info.html:129
 #: app/templates/main/tokens_similar_to_token.html:21
 #: app/templates/main/tokens_similar_to_token.html:31
-#: app/templates/main/tokens_similar_to_token.html:50
+#: app/templates/main/tokens_similar_to_token.html:51
 msgid "Lemma"
 msgstr "Lemme"
 
@@ -1118,7 +1124,7 @@ msgstr "Lemme"
 #: app/templates/main/corpus_info.html:155
 #: app/templates/main/tokens_similar_to_token.html:24
 #: app/templates/main/tokens_similar_to_token.html:34
-#: app/templates/main/tokens_similar_to_token.html:51
+#: app/templates/main/tokens_similar_to_token.html:52
 msgid "POS"
 msgstr "POS"
 
@@ -1128,7 +1134,7 @@ msgstr "POS"
 #: app/templates/main/corpus_custom_dictionary.html:27
 #: app/templates/main/tokens_similar_to_token.html:27
 #: app/templates/main/tokens_similar_to_token.html:37
-#: app/templates/main/tokens_similar_to_token.html:52
+#: app/templates/main/tokens_similar_to_token.html:53
 msgid "Morph"
 msgstr "Morphologie"
 
@@ -1233,19 +1239,19 @@ msgstr ""
 "accéder librement et contacter les administrateur·ices de cette liste "
 "pour proposer de nouvelles valeurs autorisées, comme des lemmes."
 
-#: app/templates/control_lists/read.html:7
+#: app/templates/control_lists/read.html:8
 msgid "Allowed values for"
 msgstr "Valeurs autorisées pour"
 
-#: app/templates/control_lists/read.html:10
+#: app/templates/control_lists/read.html:11
 msgid "Label"
 msgstr "Étiquette"
 
-#: app/templates/control_lists/read.html:10
+#: app/templates/control_lists/read.html:11
 msgid "Readable"
 msgstr "Lisible"
 
-#: app/templates/control_lists/read.html:28
+#: app/templates/control_lists/read.html:30
 msgid "No allowed value in this category"
 msgstr "Aucune valeur autorisée dans cette catégorie"
 
@@ -1259,8 +1265,8 @@ msgid "Add new lemma"
 msgstr "Ajouter un lemme"
 
 #: app/templates/control_lists/read_lemma.html:18
-msgid "One lemma per line"
-msgstr "Un lemme par ligne"
+msgid "One lemma per line, optionally followed by a tabulation and a gloss"
+msgstr "Un lemme par ligne, éventuellement suivi d’une tabulation et d’une glose"
 
 #: app/templates/control_lists/read_lemma.html:19
 msgid "Save the new lemmas"
@@ -1317,17 +1323,17 @@ msgid "Options :"
 msgstr "Options :"
 
 #: app/templates/control_lists/read_lemma.html:48
-#: app/templates/main/tokens_search_through_fields.html:64
+#: app/templates/main/tokens_search_through_fields.html:93
 msgid "* can be used to match partial words, eg."
 msgstr "* permet de trouver des mots partiels, p. ex."
 
 #: app/templates/control_lists/read_lemma.html:49
-#: app/templates/main/tokens_search_through_fields.html:65
+#: app/templates/main/tokens_search_through_fields.html:94
 msgid "! can be used to negate a match, eg."
 msgstr "! permet de nier une correspondance, p. ex."
 
 #: app/templates/control_lists/read_lemma.html:50
-#: app/templates/main/tokens_search_through_fields.html:66
+#: app/templates/main/tokens_search_through_fields.html:95
 msgid "| can be used to perform an OR operation, eg."
 msgstr "| permet d'effectuer un OU logique, p. ex."
 
@@ -1682,7 +1688,7 @@ msgid "Search through the corpus and its annotations"
 msgstr "Rechercher dans le corpus et ses annotations"
 
 #: app/templates/macros/nav_macros.html:250
-#: app/templates/main/tokens_search_through_fields.html:69
+#: app/templates/main/tokens_search_through_fields.html:101
 msgid "Search"
 msgstr "Rechercher"
 
@@ -1777,7 +1783,8 @@ msgstr "Id"
 #: app/templates/main/tokens_del_row.html:14
 #: app/templates/main/tokens_edit_form.html:14
 #: app/templates/main/tokens_search_through_fields.html:21
-#: app/templates/main/tokens_similar_to_token.html:48
+#: app/templates/main/tokens_search_through_fields.html:79
+#: app/templates/main/tokens_similar_to_token.html:49
 msgid "Form"
 msgstr "Forme"
 
@@ -1788,7 +1795,7 @@ msgstr "Forme"
 #: app/templates/main/tokens_del_row.html:15
 #: app/templates/main/tokens_edit_form.html:15
 #: app/templates/main/tokens_similar_to_record.html:28
-#: app/templates/main/tokens_similar_to_token.html:49
+#: app/templates/main/tokens_similar_to_token.html:50
 msgid "Context"
 msgstr "Contexte"
 
@@ -2386,10 +2393,13 @@ msgstr "Morphologies autorisées (au format TSV)"
 #: app/templates/main/corpus_new.html:317
 msgid ""
 "The TSV should at least have the header : label and could have a "
-"<code>readable</code> column for human"
+"<code>readable</code> column for human, and a <code>POS</code> column "
+"listing, separated by spaces, the POS each value can be used with"
 msgstr ""
 "Le TSV doit au moins avoir l'en-tête : label, et peut avoir une colonne "
-"<code>readable</code> pour les humains"
+"<code>readable</code> pour les humains, ainsi qu'une colonne "
+"<code>POS</code> listant, séparés par des espaces, les POS avec lesquels "
+"chaque valeur peut être employée"
 
 #: app/templates/main/corpus_new.html:323
 msgid "Ignore Elements in Control List:"
@@ -2704,17 +2714,86 @@ msgstr "Rechercher des tokens dans le corpus"
 msgid "Enter form"
 msgstr "Saisissez une forme"
 
-#: app/templates/main/tokens_search_through_fields.html:62
+#: app/templates/main/tokens_search_through_fields.html:63
+msgid "Context: a neighbouring token must match"
+msgstr "Contexte : un token voisin doit correspondre"
+
+#: app/templates/main/tokens_search_through_fields.html:66
+msgid "Position of the neighbouring token"
+msgstr "Position du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:67
+msgid "Before or after"
+msgstr "Avant ou après"
+
+#: app/templates/main/tokens_search_through_fields.html:68
+msgid "Before"
+msgstr "Avant"
+
+#: app/templates/main/tokens_search_through_fields.html:69
+msgid "After"
+msgstr "Après"
+
+#: app/templates/main/tokens_search_through_fields.html:73
+msgid "Maximum distance in tokens"
+msgstr "Distance maximale en tokens"
+
+#: app/templates/main/tokens_search_through_fields.html:75
+#, python-format
+msgid "within %(num)d token"
+msgid_plural "within %(num)d tokens"
+msgstr[0] "à %(num)d token au plus"
+msgstr[1] "à %(num)d tokens au plus"
+
+#: app/templates/main/tokens_search_through_fields.html:79
+msgid "Form of the neighbouring token"
+msgstr "Forme du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:81
+msgid "Lemma of the neighbouring token"
+msgstr "Lemme du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:84
+msgid "POS of the neighbouring token"
+msgstr "POS du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:87
+msgid "Morphology of the neighbouring token"
+msgstr "Morphologie du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:91
 msgid "Ignore case."
 msgstr "Ignorer la casse."
 
-#: app/templates/main/tokens_search_through_fields.html:67
+#: app/templates/main/tokens_search_through_fields.html:97
+msgid "In the morphology field, | only means OR when surrounded by spaces, eg."
+msgstr ""
+"Dans le champ de morphologie, | ne signifie OU que s’il est entouré "
+"d’espaces, par ex."
+
+#: app/templates/main/tokens_search_through_fields.html:99
 msgid "To search forms which do not contain"
 msgstr "Pour chercher les formes qui ne contiennent pas"
 
 #: app/templates/main/tokens_similar_to_record.html:62
 msgid "Similar matching:"
 msgstr "Correspondances similaires :"
+
+#: app/templates/main/tokens_similar_to_record.html:67
+msgid "Same form"
+msgstr "Même forme"
+
+#: app/templates/main/tokens_similar_to_record.html:70
+msgid "Same lemma"
+msgstr "Même lemme"
+
+#: app/templates/main/tokens_similar_to_record.html:74
+msgid ""
+"Every token with the old lemma, whatever its form. Only the lemma is "
+"changed."
+msgstr ""
+"Tous les tokens ayant l’ancien lemme, quelle que soit leur forme. Seul le"
+" lemme est modifié."
 
 #: app/templates/main/tokens_similar_to_token.html:13
 msgid "Similar tokens"
@@ -2748,11 +2827,15 @@ msgstr "Différents sur"
 msgid "All matches are at least a match on form."
 msgstr "Toutes les correspondances correspondent au moins sur la forme."
 
-#: app/templates/main/tokens_similar_to_token.html:43
+#: app/templates/main/tokens_similar_to_token.html:42
+msgid "Filter this form by context"
+msgstr "Filtrer cette forme selon son contexte"
+
+#: app/templates/main/tokens_similar_to_token.html:44
 msgid "Original token"
 msgstr "Token d'origine"
 
-#: app/templates/main/tokens_similar_to_token.html:66
+#: app/templates/main/tokens_similar_to_token.html:67
 msgid "Similar matching"
 msgstr "Correspondances similaires"
 
@@ -2779,4 +2862,7 @@ msgstr "Correspondances similaires"
 #~ " la liste de contrôle, et le "
 #~ "tableau d'annotation permet d'éditer chaque"
 #~ " partie comme un sous-token."
+
+#~ msgid "One lemma per line"
+#~ msgstr "Un lemme par ligne"
 

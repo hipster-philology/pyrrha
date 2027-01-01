@@ -1,5 +1,18 @@
 # Pyrrha
 
+## Unreleased
+
+Upgrading requires a database migration (`python manage.py db-upgrade`) and `python manage.py translate compile`.
+
+* Values missing from the control list are highlighted in the annotation table and can be added to the custom dictionary in place.
+* One lemma, POS and morph correction can be applied to selected lines.
+* A lemma correction can be applied to every token with the old lemma.
+* Search can filter tokens on their neighbours.
+* Lemma lists accept a gloss (`lemma<TAB>gloss`); morph lists accept a `POS` column restricting each value.
+* In morphology search, `|` now means OR only when surrounded by spaces.
+* Similar tokens are no longer selected by default.
+* Fixed: batch corrections, and saves on corpora hiding the gloss column, no longer erase glosses.
+
 ## Migrations
 
 * run `python manage.py db-upgrade add-columns` to upgrade Pyrrha
