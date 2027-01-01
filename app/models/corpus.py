@@ -818,6 +818,10 @@ class Corpus(db.Model):
         return tokens, order_by_key, input_values
 
 
+#: Default of WordToken.update(gloss=...): the gloss is left as it is. None clears it.
+KEEP = object()
+
+
 class WordToken(db.Model):
     """ A word token is a word from a corpus with primary annotation
 
@@ -1476,7 +1480,7 @@ class WordToken(db.Model):
         return csv_file.getvalue()
 
     @staticmethod
-    def update(user_id, corpus_id, token_id, lemma=None, POS=None, morph=None, form=None, gloss=None):
+    def update(user_id, corpus_id, token_id, lemma=None, POS=None, morph=None, form=None, gloss=KEEP):
         """ Update a given token with lemma, POS and morph value
 
         :param user_id: ID of the user who performs the update
@@ -1493,7 +1497,7 @@ class WordToken(db.Model):
         :type POS: str
         :param morph: Morphology tag
         :type morph: str
-        :param gloss: Free-text gloss
+        :param gloss: Free-text gloss. Left unchanged if not given, cleared if None or empty
         :type gloss: str
         :return: Current token, Record Token
         :rtype: (WordToken, ChangeRecord)
@@ -1506,7 +1510,7 @@ class WordToken(db.Model):
         lemma = strip_or_none(lemma)
         POS = strip_or_none(POS)
         morph = strip_or_none(morph)
-        gloss = strip_or_none(gloss) or None
+        gloss = token.gloss if gloss is KEEP else strip_or_none(gloss) or None
 
         # Avoid updating for the same
         if token.lemma == lemma and token.POS == POS and token.morph == morph and token.gloss == gloss:

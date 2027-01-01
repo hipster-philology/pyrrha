@@ -323,7 +323,8 @@ def tokens_correct_single(corpus_id, token_id):
             lemma=string_to_none(request.form.get("lemma")),
             POS=string_to_none(request.form.get("POS")),
             morph=string_to_none(request.form.get("morph")),
-            gloss=string_to_none(request.form.get("gloss"))
+            # The gloss is not posted when its column is hidden
+            **({"gloss": string_to_none(request.form["gloss"])} if "gloss" in request.form else {})
         )
         if "similar" in corpus.displayed_columns_by_name:
             similar = {
