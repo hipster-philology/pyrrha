@@ -38,3 +38,14 @@ class TestUnallowedHighlight(TestModels):
             list(invalid.values()),
             [[], [], [], ["lemma", "POS"], ["lemma"]]
         )
+
+    def test_saving_an_empty_pos_is_still_refused(self):
+        for obj in _FIXTURES:
+            self.db.session.add(copy.deepcopy(obj))
+            self.db.session.flush()
+        self.db.session.commit()
+        with self.assertRaises(WordToken.ValidityError):
+            WordToken.update(user_id=1, corpus_id=1, token_id=1, lemma="le", POS="", morph="anything")
+        # A POS which is not given at all is left alone
+        token, _ = WordToken.update(user_id=1, corpus_id=1, token_id=1, lemma="le")
+        self.assertEqual(token.POS, "PRE")

@@ -1695,9 +1695,10 @@ class WordToken(db.Model):
         # Check if values are correct regarding allowed values
         # A morphology is checked against the POS the token will have
         validity = WordToken.is_valid(
-            form=form or token.form, lemma=lemma, POS=POS or token.POS, morph=morph, corpus=corpus
+            form=form or token.form, lemma=lemma, POS=token.POS if POS is None else POS, morph=morph,
+            corpus=corpus
         )
-        if not POS:
+        if POS is None:  # Not being changed: only used to check the morphology
             validity["POS"] = True
         if False in list(validity.values()):
             error_msg = _("Invalid value in %(columns)s", columns=", ".join(
