@@ -168,7 +168,7 @@ L’interface affiche un tableau à 9 colonnes, dont 3 sont éditables :
 
 ![correct POS](../img/correct_POS.gif)
 
-Les valeurs déjà absentes des listes sont signalées en rouge dès l’affichage de la page. Le bouton `+` les ajoute au dictionnaire personnel du corpus sans les modifier.
+Les valeurs déjà absentes des listes sont signalées en rouge dès l’affichage de la page. Le bouton `+` propose de les ajouter au dictionnaire personnel du corpus sans les modifier ; l’ajout doit être confirmé dans la fenêtre qui s’ouvre.
 
 **Corriger plusieurs lignes à la fois.** Cocher les lignes (majuscule + clic pour sélectionner un intervalle), renseigner le lemme, la POS et/ou la morphologie dans la barre qui apparaît, puis cliquer sur `Apply to selected`. Un champ vide reste inchangé ; si une valeur est refusée, aucune ligne n’est modifiée. La sélection se limite à la page affichée.
 

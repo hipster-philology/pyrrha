@@ -100,6 +100,7 @@
       // Close when clicking outside — commit any typed query first so Save button click doesn't lose it
       function onDocClick(e) {
         if (root.value && !root.value.contains(e.target)) {
+          confirming.value = false;
           if (open.value && query.value.trim()) emit('update:modelValue', query.value.trim());
           close();
         }
@@ -132,6 +133,7 @@
 
       // Called when the autocomplete input receives focus
       function onInputFocus() {
+        confirming.value = false;
         open.value = true;
         query.value = props.modelValue ?? '';
         activeIndex.value = -1;
@@ -260,6 +262,21 @@
       const showFlag = computed(() => props.flagged && !props.invalid && !addedToDict.value
         && !!props.modelValue && !isDirty.value);
 
+      // Adding a flagged value takes two steps: "+" only opens the confirmation
+      const confirming = ref(false);
+      const cancelRef  = ref(null);
+      function askToAdd() {
+        close();
+        confirming.value = true;
+        nextTick(() => cancelRef.value?.focus());   // a stray Enter adds nothing
+      }
+      function cancelAdd() { confirming.value = false; }
+      async function confirmAdd() {
+        await addToDict();
+        confirming.value = false;
+      }
+      watch(showFlag, flag => { if (!flag) cancelAdd(); });
+
       const hasCustomEntry = computed(() =>
         query.value.trim() && !suggestions.value.some(item => item.value === query.value.trim())
       );
@@ -268,6 +285,7 @@
 
       return {
         open, query, loading, activeIndex, showFlag,
+        confirming, cancelRef, askToAdd, cancelAdd, confirmAdd,
         addingToDict, addedToDict,
         root, inputRef, glossRef, ddListRef,
         isDirty, filteredSuggestions, hasCustomEntry,
@@ -297,8 +315,8 @@
             isDirty && !invalid && 'anno-field-label--dirty',
             (invalid && !addedToDict || showFlag) && 'anno-field-label--invalid']">{{ label }}<button
               v-if="showFlag && customDictUrl" type="button" class="anno-dict-add" tabindex="-1"
-              title="Not in the list: add it to the custom dictionary" :disabled="addingToDict"
-              @mousedown.prevent="addToDict">+</button></div>
+              title="Not in the list: add it to the custom dictionary" aria-haspopup="dialog"
+              @click="askToAdd">+</button></div>
           <input
             ref="inputRef"
             :class="['anno-field-input',
@@ -313,6 +331,18 @@
             @keydown="onInputKeydown"
             autocomplete="off" spellcheck="false"
           />
+
+          <!-- Confirmation before adding a value which was already on the token -->
+          <div v-if="confirming" class="anno-confirm" role="dialog" aria-label="Add to custom dictionary"
+               @keydown.esc.stop.prevent="cancelAdd">
+            <p>Add <code>{{ modelValue }}</code> to the <strong>{{ label }}</strong> custom dictionary of this corpus?</p>
+            <div class="anno-confirm-actions">
+              <button ref="cancelRef" type="button" class="anno-confirm-cancel" @click="cancelAdd">Cancel</button>
+              <button type="button" class="anno-confirm-add" :disabled="addingToDict" @click="confirmAdd">
+                {{ addingToDict ? 'Adding…' : 'Add to dictionary' }}
+              </button>
+            </div>
+          </div>
 
           <!-- Invalid popdown -->
           <div v-if="invalid && !addedToDict && !open" class="field-error-popdown">

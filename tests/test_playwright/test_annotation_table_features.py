@@ -41,7 +41,21 @@ class TestAnnotationTableFeatures(TokenCorrect2CorporaHelpers):
         value = self.token(4).lemma
         assert "invalid" in unknown.locator("input").get_attribute("class")
         self.shot("highlight")
+        dialog = unknown.get_by_role("dialog")
+
+        # "+" only asks: cancelling, with the button or Escape, adds nothing
         unknown.locator(".anno-dict-add").click()
+        self.shot("confirm")
+        dialog.get_by_role("button", name="Cancel").click()
+        dialog.wait_for(state="detached")
+        unknown.locator(".anno-dict-add").click()
+        self.page.keyboard.press("Escape")
+        dialog.wait_for(state="detached")
+        db.session.expire_all()
+        assert CorpusCustomDictionary.query.count() == 0
+
+        unknown.locator(".anno-dict-add").click()
+        dialog.get_by_role("button", name="Add to dictionary").click()
         unknown.locator(".anno-dict-add").wait_for(state="detached")
         assert "invalid" not in unknown.locator("input").get_attribute("class")
         db.session.expire_all()
