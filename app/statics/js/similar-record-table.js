@@ -44,7 +44,7 @@
           page.value     = data.page;
           pages.value    = data.pages;
           total.value    = data.total;
-          selected.value = new Set(data.tokens.map(t => t.id));
+          selected.value = new Set();  // Nothing is selected by default: a misclick cannot be undone
         } catch (_) {
           loadError.value = 'Failed to load tokens.';
         } finally {
