@@ -1,4 +1,5 @@
 """Localization: locale selection, French catalog, translated messages and catalog health."""
+import os
 import re
 from glob import glob
 from unittest import mock
@@ -18,8 +19,11 @@ CATALOGS = sorted(glob("translations/*/LC_MESSAGES/messages.po"))
 def compile_catalogs():
     """ Compiled catalogs (*.mo) are not versioned: build them like `translate compile` does """
     for po in CATALOGS:
-        with open(po, "rb") as src, open(po[:-3] + ".mo", "wb") as dst:
+        mo = po[:-3] + ".mo"
+        partial = "{}.{}".format(mo, os.getpid())
+        with open(po, "rb") as src, open(partial, "wb") as dst:
             write_mo(dst, read_po(src))
+        os.replace(partial, mo)  # Atomic: parallel test workers all do this
 
 
 compile_catalogs()
