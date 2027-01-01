@@ -14,7 +14,7 @@ from app import db, csrf
 from .utils import render_template_with_nav_info, request_wants_json, requires_corpus_access
 from .. import main
 from ...models import WordToken, Corpus, ChangeRecord, TokenHistory, Bookmark
-from ...utils.forms import string_to_none
+from ...utils.forms import string_to_none, escape_search_string
 from ...utils.pagination import int_or, MAX_PAGE_SIZE
 from ...utils.tsv import neutralize_formula
 from ...utils.tsv import TSV_CONFIG, stream_tsv
@@ -273,6 +273,8 @@ def tokens_similar_to_token(corpus_id, token_id):
     return render_template_with_nav_info(
         'main/tokens_similar_to_token.html',
         corpus=corpus, mode=mode, token=token,
+        search_url=url_for("main.tokens_search_through_fields", corpus_id=corpus.id,
+                           form=escape_search_string(token.form)),
         pyrrha_config=pyrrha_config
     )
 
@@ -712,7 +714,11 @@ def tokens_search_through_fields(corpus_id):
     token_dict = _search_token_dict(form)
 
     # Only extract prefill values for the search form — no DB query on the shell view
-    input_values = {k: string_to_none(form.get(k)) for k in ('form', 'lemma', 'POS', 'morph')}
+    input_values = {
+        k: string_to_none(form.get(k))
+        for k in ('form', 'lemma', 'POS', 'morph', 'ctx_direction', 'ctx_distance',
+                  'ctx_form', 'ctx_lemma', 'ctx_POS', 'ctx_morph')
+    }
     input_values = {k: v for k, v in input_values.items() if v}
 
     visible_cols = list(corpus.displayed_columns_by_name.keys())

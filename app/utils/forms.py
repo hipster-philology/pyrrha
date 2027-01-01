@@ -42,6 +42,14 @@ def prepare_search_string(string: str, spaced_only: bool = False) -> List[str]:
     return value
 
 
+def escape_search_string(string: str) -> str:
+    """ Escape the search operators of a value, so that searching for it only finds this exact value """
+    string = string.replace("*", "\\*").replace("|", "\\|")
+    if string.startswith("!"):
+        string = "\\" + string
+    return string
+
+
 def column_search_filter(
         field: ColumnElement,
         value: str,

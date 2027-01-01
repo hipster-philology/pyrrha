@@ -38,7 +38,8 @@
     {% endif %}
 </div>
 
-<p><small>{{ _('All matches are at least a match on form.') }}</small></p>
+<p><small>{{ _('All matches are at least a match on form.') }}</small>
+    <a class="ml-3 context-search" href="{{ search_url }}"><i class="fa fa-filter"></i> {{ _('Filter this form by context') }}</a></p>
 
 <h2>{{ _('Original token') }}</h2>
 

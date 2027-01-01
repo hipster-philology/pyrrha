@@ -794,6 +794,40 @@ class Corpus(db.Model):
         ))
         db.session.commit()
 
+    def _context_filter(self, token_dict, columns, case_sensitive):
+        """ WHERE clause requiring a neighbouring token to match the "ctx_*" criteria
+
+        :return: An EXISTS clause, or None if no context criterion was given
+        """
+        neighbour = aliased(WordToken)
+        criteria = []
+        for name in columns:
+            value = strip_or_none(token_dict.get("ctx_" + name))
+            if not value:
+                continue
+            alternatives = [
+                column_search_filter(getattr(neighbour, name), alternative, case_sensitive=case_sensitive)
+                for alternative in prepare_search_string(value, spaced_only=name == "morph")
+            ]
+            alternatives = [and_(*filters) for filters in alternatives if filters]
+            if alternatives:
+                criteria.append(or_(*alternatives))
+        if not criteria:
+            return None
+
+        try:
+            distance = min(max(int(token_dict.get("ctx_distance", 1)), 1), 5)
+        except ValueError:
+            distance = 1
+        previous = neighbour.order_id.between(WordToken.order_id - distance, WordToken.order_id - 1)
+        following = neighbour.order_id.between(WordToken.order_id + 1, WordToken.order_id + distance)
+        position = {"previous": previous, "next": following}.get(
+            token_dict.get("ctx_direction"), or_(previous, following)
+        )
+        return db.session.query(neighbour.id).filter(
+            neighbour.corpus == self.id, position, *criteria
+        ).exists()
+
     def token_search(
             self,
             token_dict: Dict[str, str],
@@ -813,6 +847,12 @@ class Corpus(db.Model):
         :return: tokens, order_by_key, input_values
 
         Corpus.token_search({"form": "d*"})
+
+        Tokens can also be filtered on their neighbours, with "ctx_form", "ctx_lemma", "ctx_POS" and
+        "ctx_morph" (same syntax as the other fields), "ctx_direction" ("previous", "next" or "either")
+        and "ctx_distance" (how many tokens away, from 1 to 5). One neighbour must match all of them.
+
+        Corpus.token_search({"form": "la", "ctx_POS": "NOM*", "ctx_direction": "next"})
         """
         # nom des colonnes disponibles pour le corpus (POS, form, etc)
         columns = tuple(["form"] + [
@@ -890,6 +930,10 @@ class Corpus(db.Model):
             args = value_filters[0]
 
         tokens = WordToken.query.filter(*args).order_by(order_by.desc() if desc else order_by)
+
+        context_filter = self._context_filter(token_dict, columns, case_sensitive)
+        if context_filter is not None:
+            tokens = tokens.filter(context_filter)
 
         return tokens, order_by_key, input_values
 
