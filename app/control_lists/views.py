@@ -11,8 +11,7 @@ from app.main.views.utils import render_template_with_nav_info
 from app.models import ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
 from app import db, email, csrf
 from ..utils import PyrrhaError
-from ..utils.forms import strip_or_none
-from ..utils.tsv import StringDictReader
+from ..utils.forms import strip_or_none, read_input_morph
 from ..utils.response import format_api_like_reply
 from .forms import SendMailToAdmin, Rename
 
@@ -91,7 +90,7 @@ def lemma_list(control_list_id):
         lemmas = list({
             lemma
             for line in form.splitlines()
-            for lemma in ([line.strip(" \r")] if "\t" in line.strip() else line.split())
+            for lemma in ([line.strip(" \r")] if "\t" in line.rstrip() else line.split())
         })
         try:
             skipped = AllowedLemma.add_batch(lemmas, control_list.id, _commit=True)
@@ -99,7 +98,7 @@ def lemma_list(control_list_id):
                 return jsonify({"message": _("Data saved") + " (" + _(
                     "%(count)s already existing lemma(s) skipped", count=len(skipped)) + ")"})
             return jsonify({"message": _("Data saved")})
-        except ValueError as E:
+        except (ValueError, PyrrhaError) as E:
             db.session.rollback()
             return make_response(jsonify({"message": str(E)}), 400)
         except sqlalchemy.exc.StatementError as E:
@@ -178,6 +177,7 @@ def edit(cl_id, allowed_type, control_list):
     # In case of Post
     if request.method == "POST":
         allowed_values = request.form.get("allowed_values")
+        # The morph list is parsed below, where errors are reported
         if allowed_type == "lemma":
             allowed_values = [
                 x.replace('\r', '')
@@ -190,9 +190,9 @@ def edit(cl_id, allowed_type, control_list):
                 for x in allowed_values.split(",")
                 if len(x.replace('\r', '').strip()) > 0
             ]
-        else:
-            allowed_values = list(StringDictReader(allowed_values))
         try:
+            if allowed_type == "morph":
+                allowed_values = read_input_morph(allowed_values)
             control_list.update_allowed_values(allowed_type, allowed_values)
             flash(_("Control List Updated"), category="success")
         except PyrrhaError as exception:

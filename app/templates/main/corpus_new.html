@@ -305,7 +305,7 @@ or	or4	ADVgen	DEGRE=-</pre>
                 <div class="form-group">
                     <label for="allowed_lemma">{{ _('Allowed lemma') }}</label>
                     <small id="allowed_lemma_help" class="form-text text-muted">{{ _('This should be formatted as a list of lemma separated by new line, each optionally followed by a tabulation and a gloss') }}</small>
-                    <textarea aria-describedby="allowed_lemma_help" class="form-control" id="allowed_lemma" name="allowed_lemma">{% if allowed_lemma %}{{allowed_lemma}}{%endif%}</textarea>
+                    <textarea aria-describedby="allowed_lemma_help" class="form-control" id="allowed_lemma" name="allowed_lemma" data-tab-input>{% if allowed_lemma %}{{allowed_lemma}}{%endif%}</textarea>
                 </div>
                 <div class="form-group">
                     <label for="allowed_POS">{{ _('Allowed POS') }}</label>
@@ -315,7 +315,7 @@ or	or4	ADVgen	DEGRE=-</pre>
                 <div class="form-group">
                     <label for="allowed_morph">{{ _('Allowed Morph (as TSV content)') }}</label>
                     <small id="allowed_morph_help" class="form-text text-muted">{{ _('The TSV should at least have the header : label and could have a <code>readable</code> column for human, and a <code>POS</code> column listing, separated by spaces, the POS each value can be used with') }}</small>
-                    <textarea aria-describedby="allowed_morph_help" class="form-control" id="allowed_morph" name="allowed_morph">{% if allowed_morph %}{{allowed_morph}}{%endif%}</textarea>
+                    <textarea aria-describedby="allowed_morph_help" class="form-control" id="allowed_morph" name="allowed_morph" data-tab-input>{% if allowed_morph %}{{allowed_morph}}{%endif%}</textarea>
                 </div>
                 <div class="form-group row">
             <div class="col">

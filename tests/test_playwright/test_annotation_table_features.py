@@ -128,3 +128,18 @@ class TestAnnotationTableFeatures(TokenCorrect2CorporaHelpers):
         self.open("main.tokens_similar_to_token", token_id=1)
         self.page.locator("a.context-search").click()
         assert self.page.locator("#form").input_value() == form
+
+    def test_tab_key_in_value_lists(self):
+        """ Tab types a tabulation in lists of values, and can still be used to leave the field """
+        self.addCorpus(with_allowed_lemma=True, cl=True)
+        self.page.goto(self.url_for("control_lists_bp.edit", cl_id=1, allowed_type="lemma"))
+        field = self.page.locator("#allowed_values")
+        field.fill("de")
+        field.press("End")
+        field.press("Tab")
+        field.press_sequentially("of")
+        assert field.input_value() == "de\tof"
+        field.press("Escape")
+        field.press("Tab")
+        assert field.input_value() == "de\tof"
+        assert not field.evaluate("el => el === document.activeElement")

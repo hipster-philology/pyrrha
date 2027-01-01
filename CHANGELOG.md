@@ -11,7 +11,7 @@ Upgrading requires a database migration (`python manage.py db-upgrade`) and `pyt
 * Lemma lists accept a gloss (`lemma<TAB>gloss`); morph lists accept a `POS` column restricting each value.
 * In morphology search, `|` now means OR only when surrounded by spaces.
 * Similar tokens are no longer selected by default.
-* Fixed: batch corrections, and saves on corpora hiding the gloss column, no longer erase glosses.
+* In lists of values, the Tab key types a tabulation, POS can be separated by commas, headers are not case\n  sensitive, and a missing label or header is reported instead of being saved or failing without a reason.\n* Fixed: batch corrections, and saves on corpora hiding the gloss column, no longer erase glosses.
 
 ## Migrations
 

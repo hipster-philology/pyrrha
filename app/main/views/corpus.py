@@ -13,7 +13,7 @@ from app.models import CorpusUser, ControlLists, ControlListsUser, WordToken, Ch
     CorpusCustomDictionary
 
 from .utils import render_template_with_nav_info
-from app.utils import ValidationError
+from app.utils import PyrrhaError, ValidationError
 from app.utils.forms import create_input_format_convertion, read_input_tokens
 from .. import main
 from ...utils.forms import strip_or_none
@@ -106,12 +106,16 @@ def corpus_new():
                                     "control_list": control_list})
                 cl_owner = False
             else:
-                tokens, allowed_lemma, allowed_morph, allowed_POS = create_input_format_convertion(
-                    request.form.get("tsv"),
-                    request.form.get("allowed_lemma", None),
-                    request.form.get("allowed_morph", None),
-                    request.form.get("allowed_POS", None)
-                )
+                try:
+                    tokens, allowed_lemma, allowed_morph, allowed_POS = create_input_format_convertion(
+                        request.form.get("tsv"),
+                        request.form.get("allowed_lemma", None),
+                        request.form.get("allowed_morph", None),
+                        request.form.get("allowed_POS", None)
+                    )
+                except PyrrhaError as exception:
+                    flash(str(exception), category="error")
+                    return error()
                 cl_owner = True
                 form_kwargs.update({"word_tokens_dict": tokens, "allowed_lemma": allowed_lemma,
                                     "allowed_POS": allowed_POS, "allowed_morph": allowed_morph})
@@ -158,9 +162,9 @@ def corpus_new():
                 db.session.rollback()
                 flash(_("You did not input any text."), category="error")
                 return error()
-            except ValidationError as exception:
+            except (ValidationError, PyrrhaError) as exception:
                 db.session.rollback()
-                flash(exception, category="error")
+                flash(str(exception), category="error")
                 return error()
             except Exception as e:
                 db.session.rollback()
@@ -260,6 +264,9 @@ def corpus_new_init():
         db.session.rollback()
         logger.error(e)
         return jsonify({"error": "The corpus cannot be registered. Check your data."}), 400
+    except PyrrhaError as e:
+        db.session.rollback()
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         db.session.rollback()
         logger.error(e)

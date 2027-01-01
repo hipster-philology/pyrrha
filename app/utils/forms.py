@@ -132,10 +132,16 @@ def read_input_lemma(values: str) -> List[str]:
 
 
 def read_input_morph(values):
+    from app.utils import PyrrhaError  # Defined after app.utils imports this module
+
     if isinstance(values, str):
-        return list(StringDictReader(values))
+        reader = StringDictReader(values)
     else:
-        return list(DictReader(values, dialect="excel-tab"))
+        reader = DictReader(values, dialect="excel-tab")
+    # Without its header, the first value would be read as column names and the list silently emptied
+    if reader.fieldnames and "label" not in [name.strip().lower() for name in reader.fieldnames]:
+        raise PyrrhaError('The first line must be a header with a "label" column')
+    return list(reader)
 
 
 def read_input_POS(values):

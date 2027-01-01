@@ -15,7 +15,7 @@
       <div class="col-md-3">
         <button class="btn btn-outline-info" id="show_lemma"><i class="fa fa-pencil-square-o"></i> {{ _('Add new lemma') }}</button></div>
       <div class="col-md-3" style="display: none;" id="show_lemma_container">
-        <textarea name="lemmas" class="form-control" placeholder="{{ _('One lemma per line, optionally followed by a tabulation and a gloss') }}" aria-label="{{ _('Add new lemma') }}" id="submit_lemma_textarea"></textarea>
+        <textarea name="lemmas" class="form-control" placeholder="{{ _('One lemma per line, optionally followed by a tabulation and a gloss') }}" aria-label="{{ _('Add new lemma') }}" id="submit_lemma_textarea" data-tab-input></textarea>
         <button type="submit" class="btn btn-primary" style="margin-top: 1em;" id="submit_lemma">{{ _('Save the new lemmas') }}</button>
         <div>
           <span id="lemma_saving" class="hidden-default lemma_badge text-secondary border-secondary border rounded badge"><i class="fa fa-spinner fa-spin"></i> {{ _('Saving') }}</span>

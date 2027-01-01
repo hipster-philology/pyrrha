@@ -407,6 +407,10 @@ class AllowedLemma(db.Model):
         :return: List of lemmas that already existed and were skipped (a new gloss updates them instead)
         """
         parsed = [AllowedLemma.parse_line(value) for value in allowed_values]
+        parsed = [(label, gloss) for label, gloss in parsed if label.strip() or gloss]
+        orphans = [gloss for label, gloss in parsed if not label.strip()]
+        if orphans:
+            raise PyrrhaError("Following glosses have no lemma: " + ", ".join(orphans))
         labels = [label for label, _ in parsed]
         if len(labels) != len(set(labels)):
             raise PyrrhaError("Following values are duplicated: " + ", ".join(
@@ -540,18 +544,25 @@ class AllowedMorph(db.Model):
         :param control_lists_id: Id of the control list
         :param _commit: Force commit (Default: false)
         """
-        db.session.bulk_insert_mappings(
-            AllowedMorph,
-            [
-                dict(
-                    label=item.get("label"),
-                    readable=item.get("readable", item["label"]),
-                    pos=" ".join((item.get("POS") or "").split()) or None,
-                    control_list=control_lists_id
-                )
-                for item in allowed_values
-            ]
-        )
+        rows = []
+        for item in allowed_values:
+            # Headers are not case sensitive
+            item = {key.strip().lower(): value for key, value in item.items() if key}
+            if not any(item.values()):
+                continue
+            if "label" not in item:
+                raise PyrrhaError('The first line must be a header with a "label" column')
+            label = item["label"]
+            if not (label or "").strip():
+                raise PyrrhaError("A morphology has no label: " + " ".join(filter(None, item.values())))
+            rows.append(dict(
+                label=label,
+                readable=item.get("readable", label),
+                # POS can be separated by spaces or commas
+                pos=" ".join(re.split(r"[\s,]+", item.get("pos") or "")).strip() or None,
+                control_list=control_lists_id
+            ))
+        db.session.bulk_insert_mappings(AllowedMorph, rows)
         if _commit:
             db.session.commit()
 
