@@ -522,10 +522,12 @@ class AllowedMorph(db.Model):
     :param label: Allowed Morph Value
     :param readable: Human Readable value of the label. *iei* v--1s-pi becomes Verb, 1st Singular Present Indicative
     :param control_list: ID of the ControlLists this AllowedMorph is related to
+    :param pos: Space separated POS this morphology can be used with. Empty means any POS.
     """
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     label = db.Column(db.String(1024))
     readable = db.Column(db.String(1024))
+    pos = db.Column(db.String(1024))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
 
     __table_args__ = (db.Index('ix_allowed_morph_control_list_label', 'control_list', 'label'),)
@@ -534,7 +536,7 @@ class AllowedMorph(db.Model):
     def add_batch(allowed_values, control_lists_id, _commit=False):
         """ Add a batch of allowed values
 
-        :param allowed_values: List of dictionary with label and readable keys
+        :param allowed_values: List of dictionary with label and readable keys, and an optional POS key
         :param control_lists_id: Id of the control list
         :param _commit: Force commit (Default: false)
         """
@@ -544,6 +546,7 @@ class AllowedMorph(db.Model):
                 dict(
                     label=item.get("label"),
                     readable=item.get("readable", item["label"]),
+                    pos=" ".join((item.get("POS") or "").split()) or None,
                     control_list=control_lists_id
                 )
                 for item in allowed_values
@@ -564,8 +567,11 @@ class AllowedMorph(db.Model):
         """
         csv_file = io.StringIO()
         writer = csv.writer(csv_file, dialect="excel-tab")
-        writer.writerow(["label", "readable"])
-        for morph in query.order_by(AllowedMorph.id).all():
-            writer.writerow([morph.label, morph.readable])
+        morphs = query.order_by(AllowedMorph.id).all()
+        # The POS column is only written for lists which use it
+        with_pos = any(morph.pos for morph in morphs)
+        writer.writerow(["label", "readable"] + (["POS"] if with_pos else []))
+        for morph in morphs:
+            writer.writerow([morph.label, morph.readable] + ([morph.pos or ""] if with_pos else []))
 
         return csv_file.getvalue()

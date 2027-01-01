@@ -8,7 +8,7 @@ from werkzeug.exceptions import BadRequest, NotFound, Forbidden
 
 
 from app.main.views.utils import render_template_with_nav_info
-from app.models import ControlLists, ControlListsUser, AllowedLemma, WordToken, User, PublicationStatus, CorpusCustomDictionary
+from app.models import ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
 from app import db, email, csrf
 from ..utils import PyrrhaError
 from ..utils.forms import strip_or_none
@@ -208,10 +208,8 @@ def edit(cl_id, allowed_type, control_list):
         format_message = _("This should be formatted as a list of POS separated by comma and no space")
         values = ",".join([d.label for d in values])
     else:
-        format_message = _("The TSV should at least have the header : label and could have a readable column for human")
-        values = "\n".join(
-            ["label\treadable"] + ["{}\t{}".format(d.label, d.readable) for d in values]
-        )
+        format_message = _("The TSV should at least have the header : label and could have a readable column for human, and a POS column listing, separated by spaces, the POS each value can be used with")
+        values = AllowedMorph.to_input_format(values.order_by(None)).replace("\r", "").rstrip("\n")
     return render_template_with_nav_info(
         "control_lists/edit.html",
         format_message=format_message,
@@ -219,6 +217,14 @@ def edit(cl_id, allowed_type, control_list):
         allowed_type=allowed_type,
         control_list=control_list
     )
+
+
+def _pos_candidates(control_list_id, pos):
+    """ The POS a morphology suggestion may be compatible with: the token's one, and its parts """
+    if not isinstance(pos, str) or not pos.strip():
+        return None
+    control_list = ControlLists.get_or_404(control_list_id)
+    return list({pos.strip(), *control_list.split_value(pos.strip(), "POS")})
 
 
 @control_lists_bp.route('/controls/<int:control_list_id>/api/<allowed_type>', methods=["GET", "POST"])
@@ -232,6 +238,7 @@ def search_api(control_list_id, allowed_type):
     """
     payload = request.get_json(silent=True)
     form = (payload.get("form") if isinstance(payload, dict) else None) or request.args.get("form") or ""
+    pos = (payload.get("pos") if isinstance(payload, dict) else None) or request.args.get("pos") or ""
     if not isinstance(form, str) or not form.strip():
         return jsonify([])
     return jsonify(
@@ -242,7 +249,8 @@ def search_api(control_list_id, allowed_type):
                 form=form,
                 group_by=True,
                 type_like=allowed_type,
-                allowed_list=True
+                allowed_list=True,
+                pos=_pos_candidates(control_list_id, pos) if allowed_type == "morph" else None
             ).limit(AUTOCOMPLETE_LIMIT)
             if result is not None
         ]

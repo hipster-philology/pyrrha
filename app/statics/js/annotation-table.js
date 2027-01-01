@@ -14,10 +14,10 @@
   const CACHE_MAX  = 300;
   const _allowedCache = { lemma: new Map(), POS: new Map(), morph: new Map(), default: new Map() };
 
-  function cachedAllowed(baseUrl, type, query) {
+  function cachedAllowed(baseUrl, type, query, pos) {
     const store    = _allowedCache[type] ?? _allowedCache.default;
     const now      = Date.now();
-    const cacheKey = `${baseUrl}\x00${query}`;
+    const cacheKey = `${baseUrl}\x00${query}\x00${pos}`;
     const entry    = store.get(cacheKey);
     if (entry && now - entry.ts < CACHE_TTL) {
       // Move to end of Map so LRU eviction keeps frequently-used entries alive
@@ -29,7 +29,7 @@
     const promise = fetch(baseUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-      body: JSON.stringify({ form: query }),
+      body: JSON.stringify({ form: query, pos }),
     }).then(r => r.json()).then(d => Array.isArray(d) ? d : []).catch(() => []);
     store.set(cacheKey, { promise, ts: now });
     return promise;
@@ -37,7 +37,8 @@
 
   // ── Autocomplete fetch ───────────────────────────────────────────────────────
 
-  async function fetchSuggestions(urls, type, query) {
+  // pos: the POS of the token, so that only compatible morphologies are suggested
+  async function fetchSuggestions(urls, type, query, pos = '') {
     if (!urls) return [];
     const q        = (query || '').toLowerCase();
     const postOpts = {
@@ -47,7 +48,7 @@
     };
     const safeJson = p => p.then(r => r.json()).then(d => Array.isArray(d) ? d : []).catch(() => []);
     const [allowed, custom] = await Promise.all([
-      urls.allowed ? cachedAllowed(urls.allowed, type, q) : Promise.resolve([]),
+      urls.allowed ? cachedAllowed(urls.allowed, type, q, type === 'morph' ? pos : '') : Promise.resolve([]),
       urls.custom  ? safeJson(fetch(urls.custom, postOpts))  : Promise.resolve([]),
     ]);
     // Normalize to {value, label} regardless of API shape (plain string or object)
@@ -73,6 +74,7 @@
       label: String,
       fieldKey: String,
       flagged: Boolean,           // the value, as loaded, is not in the control list
+      pos: { type: String, default: '' },   // morph fields: POS of the token
       modelValue: { type: String, default: '' },
       savedValue: { type: String, default: '' },
       autocompleteUrls: Object,
@@ -136,7 +138,7 @@
         suggestions.value = [];
         if (props.autocompleteUrls) {
           loading.value = true;
-          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value).then(s => {
+          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value, props.pos).then(s => {
             suggestions.value = s;
             loading.value = false;
           });
@@ -158,7 +160,7 @@
         clearTimeout(debounce);
         debounce = setTimeout(() => {
           loading.value = true;
-          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value).then(s => {
+          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value, props.pos).then(s => {
             suggestions.value = s;
             loading.value = false;
           });
@@ -447,7 +449,7 @@
         await Promise.all(rows.value.map(async (row, i) => {
           const part = (row[col] || '').trim();
           if (!part) return;
-          const found = await fetchSuggestions(urls, type, part);
+          const found = await fetchSuggestions(urls, type, part, col === 'morph' ? row.POS : '');
           if (!found.some(item => item.value === part)) bad.push(i);
         }));
         // Nothing individually unknown (e.g. the whole value was rejected): flag every filled part
@@ -521,6 +523,7 @@
               :field-type="col === 'morph' ? 'morph' : 'text'"
               :invalid="isBad(i, col)"
               :flagged="isFlagged(i, col)"
+              :pos="col === 'morph' ? row.POS : ''"
               :custom-dict-url="urls.custom_dict"
               @update:modelValue="v => setCell(row, col, v)"
               @dict-added="onPartDictAdded(i, col)"
@@ -614,7 +617,7 @@
           <AnnotationField v-for="col in columns" :key="col" :ref="setField(col)"
             :label="labels[col]" :field-key="col" :field-type="col === 'morph' ? 'morph' : 'text'"
             :model-value="values[col]" saved-value="" :invalid="!!invalid[col]"
-            :autocomplete-urls="urls.autocomplete?.[col]"
+            :autocomplete-urls="urls.autocomplete?.[col]" :pos="col === 'morph' ? values.POS : ''"
             @update:modelValue="v => setValue(col, v)"
             @tab-next="focusNext(col, 1)" @tab-prev="focusNext(col, -1)" @save="apply" />
         </div>
@@ -694,7 +697,7 @@
         const known = await Promise.all(cols.map(async c => {
           const ac = props.urls.autocomplete?.[c];
           if (!ac?.controlled) return false;
-          const items = await fetchSuggestions(ac, c === 'morph' ? 'morph' : 'text', state[c]);
+          const items = await fetchSuggestions(ac, c === 'morph' ? 'morph' : 'text', state[c], state.POS);
           return items.some(item => item.value === state[c]);
         }));
         return !known.every(Boolean);
@@ -976,7 +979,7 @@
             <AnnotationField v-if="hasMorph"
             ref="refMorph" label="Morph" field-key="morph"
             v-model="state.morph" :saved-value="saved.morph"
-            :autocomplete-urls="acUrls.morph" field-type="morph"
+            :autocomplete-urls="acUrls.morph" field-type="morph" :pos="state.POS"
             :invalid="!!state.invalidFields['morph']"
             :custom-dict-url="urls.custom_dict"
             :flagged="!!state.flaggedFields['morph']"
@@ -1013,7 +1016,7 @@
             <AnnotationField v-if="wholeKeys.includes('morph')"
               ref="refMorph" label="Morph" field-key="morph"
               v-model="state.morph" :saved-value="saved.morph"
-              :autocomplete-urls="acUrls.morph" field-type="morph"
+              :autocomplete-urls="acUrls.morph" field-type="morph" :pos="state.POS"
               :invalid="!!state.invalidFields['morph']" :custom-dict-url="urls.custom_dict"
               :flagged="!!state.flaggedFields['morph']"
               @dict-added="onDictAdded('morph')"

@@ -346,11 +346,7 @@ class Corpus(db.Model):
             CorpusCustomDictionary.label == prop
         )
 
-        list_darguments = [
-            WordToken.corpus == self.id,
-            not_(allowed.exists()),
-            not_(custom_dict.exists())
-        ]
+        list_darguments = [WordToken.corpus == self.id]
 
         current_controlList = self.control_lists
         regex_liste = []
@@ -373,7 +369,12 @@ class Corpus(db.Model):
             else:
                 list_darguments.append(WordToken.lemma.op('!~')("".join(regex_liste)))
 
-        query = db.session.query(WordToken).filter(db.and_(*list_darguments))
+        if allowed_type == "morph" and "POS" in self.displayed_columns_by_name and self.has_morph_restrictions():
+            return self._unallowed_morph_by_pos(list_darguments)
+
+        query = db.session.query(WordToken).filter(
+            db.and_(*list_darguments, not_(allowed.exists()), not_(custom_dict.exists()))
+        )
 
         separator = current_controlList.separator_for(allowed_type) if current_controlList else None
         if separator:
@@ -392,6 +393,29 @@ class Corpus(db.Model):
                 ))
 
         return query.order_by(WordToken.order_id)
+
+    def _unallowed_morph_by_pos(self, filters, chunk_size=500):
+        """ Unallowed morphologies when validity depends on the POS: each distinct (morph, POS) is checked
+
+        :param filters: WHERE clauses restricting the tokens to check
+        """
+        pairs = db.session.query(WordToken.morph, WordToken.POS).filter(*filters).distinct().all()
+        valid = self._check_morphs([(morph, pos) for morph, pos in pairs if morph is not None])
+        invalid = [pair for pair, ok in zip([p for p in pairs if p[0] is not None], valid) if not ok]
+        by_pos = {}
+        for morph, pos in invalid:
+            by_pos.setdefault(pos, []).append(morph)
+
+        clauses = [WordToken.morph.is_(None)]
+        for pos, morphs in by_pos.items():
+            clauses.extend(
+                db.and_(
+                    WordToken.POS.is_(None) if pos is None else WordToken.POS == pos,
+                    WordToken.morph.in_(morphs[i:i + chunk_size])
+                )
+                for i in range(0, len(morphs), chunk_size)
+            )
+        return db.session.query(WordToken).filter(*filters, db.or_(*clauses)).order_by(WordToken.order_id)
 
     def _known_values(self, allowed_type, values, chunk_size=500):
         """ Among the given values, the ones found in the control list or in the corpus custom dictionary
@@ -442,6 +466,82 @@ class Corpus(db.Model):
             if value not in known and (len(parts) <= 1 or not all(part in known for part in parts))
         ]
 
+    def morph_restrictions(self, labels, chunk_size=500):
+        """ Among the given morphology values, those which the control list reserves to some POS
+
+        A value is free of restriction if any of its rows has no POS, or if it is in the custom dictionary.
+
+        :param labels: Morphology values
+        :return: {label: set of POS} for restricted values only
+        :rtype: dict
+        """
+        labels = sorted(set(labels))
+        restricted, free = {}, set()
+        for i in range(0, len(labels), chunk_size):
+            chunk = labels[i:i + chunk_size]
+            for label, pos in db.session.query(AllowedMorph.label, AllowedMorph.pos).filter(
+                AllowedMorph.control_list == self.control_lists_id, AllowedMorph.label.in_(chunk)
+            ):
+                if pos:
+                    restricted.setdefault(label, set()).update(pos.split())
+                else:
+                    free.add(label)
+            free.update(
+                label for (label,) in db.session.query(CorpusCustomDictionary.label).filter(
+                    CorpusCustomDictionary.corpus == self.id,
+                    CorpusCustomDictionary.category == "morph",
+                    CorpusCustomDictionary.label.in_(chunk)
+                )
+            )
+        return {label: pos for label, pos in restricted.items() if label not in free}
+
+    def has_morph_restrictions(self):
+        """ Whether the control list reserves some morphology values to some POS """
+        return self.get_allowed_values("morph").filter(AllowedMorph.pos != "").first() is not None
+
+    def _check_morphs(self, pairs):
+        """ Check morphology values, and their compatibility with the POS they come with
+
+        :param pairs: List of (morph, POS) tuples, POS being possibly None (no restriction applies then)
+        :return: One boolean per pair
+        :rtype: list
+        """
+        control_list = self.control_lists
+
+        def split(value, column):
+            if control_list and control_list.separator_for(column):
+                return control_list.split_value(value, column)
+            return [value]
+
+        unknown = set(self._unknown_after_split("morph", [morph for morph, _ in pairs]))
+        labels = {label for morph, _ in pairs for label in [morph] + split(morph, "morph")}
+        restrictions = self.morph_restrictions(labels)
+        whole_known = self._known_values("morph", {morph for morph, _ in pairs})
+
+        def fits(label, candidates):
+            return label not in restrictions or not restrictions[label].isdisjoint(candidates)
+
+        results = []
+        for morph, pos in pairs:
+            if morph in unknown:
+                results.append(False)
+                continue
+            if not pos or not restrictions:
+                results.append(True)
+                continue
+            pos_parts = split(pos, "POS")
+            if morph in whole_known:
+                results.append(fits(morph, [pos] + pos_parts))
+                continue
+            # Sub-elements: part i of the morphology goes with part i of the POS
+            morph_parts = split(morph, "morph")
+            aligned = len(morph_parts) == len(pos_parts)
+            results.append(all(
+                fits(part, [pos_parts[i]] if aligned else [pos] + pos_parts)
+                for i, part in enumerate(morph_parts)
+            ))
+        return results
+
     def validate_values(self, rows):
         """ Check annotations against the control list and the corpus custom dictionary
 
@@ -481,6 +581,14 @@ class Corpus(db.Model):
                 if category == "lemma" and (not value or any(re.match(regex, value) for regex in ignored_lemma)):
                     continue
                 to_check[index] = value
+            if category == "morph":
+                valid = self._check_morphs([
+                    (value, rows[index][1] if "POS" in columns else None)
+                    for index, value in to_check.items()
+                ])
+                for index, is_valid in zip(to_check, valid):
+                    statuses[index][category] = is_valid
+                continue
             unknown = set(self._unknown_after_split(category, to_check.values()))
             for index, value in to_check.items():
                 if value in unknown:
@@ -1261,7 +1369,7 @@ class WordToken(db.Model):
             token.similar = total - 1  # the token itself matches too
 
     @staticmethod
-    def get_like(filter_id, form, group_by, type_like="lemma", allowed_list=False):
+    def get_like(filter_id, form, group_by, type_like="lemma", allowed_list=False, pos=None):
         """ Get values starting with given form
 
         :param filter_id: Id of the corpus
@@ -1274,6 +1382,8 @@ class WordToken(db.Model):
         :type type_like: str
         :param allowed_list: Retrieve possible values from Allowed[Type] tables
         :type allowed_list: bool
+        :param pos: For allowed morphologies, only those usable with one of these POS
+        :type pos: list
         :return: BaseQuery
         """
         normalised = unidecode.unidecode(form)
@@ -1352,6 +1462,13 @@ class WordToken(db.Model):
                     ]
                 )
             )
+        if pos and allowed_list and type_like == "morph":
+            listed = literal(" ") + AllowedMorph.pos + " "
+            query = query.filter(db.or_(
+                AllowedMorph.pos.is_(None),
+                AllowedMorph.pos == "",
+                *[listed.contains(" {} ".format(candidate), autoescape=True) for candidate in pos]
+            ))
         if group_by is True:
             return query.group_by(*retrieve_fields)
         return query
@@ -1576,7 +1693,12 @@ class WordToken(db.Model):
             error.msg = _("No value where changed")
             raise error
         # Check if values are correct regarding allowed values
-        validity = WordToken.is_valid(form=form, lemma=lemma, POS=POS, morph=morph, corpus=corpus)
+        # A morphology is checked against the POS the token will have
+        validity = WordToken.is_valid(
+            form=form or token.form, lemma=lemma, POS=POS or token.POS, morph=morph, corpus=corpus
+        )
+        if not POS:
+            validity["POS"] = True
         if False in list(validity.values()):
             error_msg = _("Invalid value in %(columns)s", columns=", ".join(
                 [key for key in validity.keys() if validity[key] is False]
