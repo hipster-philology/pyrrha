@@ -24,6 +24,14 @@
 * In lists of values, the Tab key types a tabulation, POS can be separated by commas and column names ignore capitals.
 * Lemmas given twice are added once, with a warning.
 
+### Security
+
+* Private control lists can no longer be read or attached by people who do not have access to them.
+* Managing the users of a corpus, or creating a corpus on a shared list, no longer changes that list for its other users.
+* Notes and bibliographies can no longer contain scripts.
+* Publishing a list and switching the list of a corpus can no longer be triggered by a link.
+* The administrator account no longer has a fixed password, and links sent by email only use the host names of the site.
+
 ### Fixed
 
 * Batch corrections no longer erase glosses.
@@ -34,7 +42,9 @@
 
 ### Upgrading
 
-* Run `python manage.py db-upgrade` and `python manage.py translate compile`.
+* Run `pip install -r requirements.txt` (new: `nh3`), `python manage.py db-upgrade` and `python manage.py translate compile`.
+* **Required in production:** set `PYRRHA_TRUSTED_HOSTS` to the host names of the site (comma separated), or the application does not start.
+* **Check the administrator account:** earlier versions always created it with the password `admin`. `db-upgrade` warns if it is unchanged.
 * Optional: `PYRRHA_TEXTFIELD_MAX_SIZE` (megabytes) warns users before they send a text the web server would refuse.
 * A forgotten password can be reset with `python manage.py edit-user EMAIL --password`.
 
