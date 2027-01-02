@@ -143,3 +143,10 @@ class TestAnnotationTableFeatures(TokenCorrect2CorporaHelpers):
         field.press("Tab")
         assert field.input_value() == "de\tof"
         assert not field.evaluate("el => el === document.activeElement")
+
+    def test_radio_buttons_open_their_form_on_corpus_creation(self):
+        self.page.goto(self.url_for("main.corpus_new"))
+        self.page.locator("#checkbox_create").check()
+        self.page.locator("#write_your_own").wait_for(state="visible")
+        self.page.locator("#checkbox_reuse").check()
+        self.page.locator("#write_your_own").wait_for(state="hidden")

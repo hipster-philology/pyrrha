@@ -854,12 +854,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // \u2500\u2500 Hide-toggle (control-list radio buttons) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     document.querySelectorAll('.hide-toggle').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        // Listening to the radio button covers clicks on it, on its label, and the keyboard
+        document.getElementById(btn.htmlFor).addEventListener('change', function () {
             document.querySelectorAll('.hide-toggle').forEach(function (el) {
                 var target = document.querySelector(el.dataset.toggle);
                 if (target) target.style.display = 'none';
             });
-            var myTarget = document.querySelector(this.dataset.toggle);
+            var myTarget = document.querySelector(btn.dataset.toggle);
             if (myTarget) myTarget.style.display = 'block';
         });
     });

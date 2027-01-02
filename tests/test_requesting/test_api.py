@@ -23,22 +23,23 @@ class TestAPI(TestBase):
         """ Test that morph autocomplete works fine with accentuated or non accentuated chars """
         self.addCorpus(corpus="floovant", with_token=True, with_allowed_morph=True)
         accentuated = json.loads(self.client.get("/controls/2/api/morph?form=2 plur").data.decode())
+        # Suggestions are sorted on the readable version
         self.assertEqual(accentuated, [
-            {'label': 'impératif 2e personne pluriel',
-                'value': 'MODE=imp|PERS.=2|NOMB.=p'},
             {'label': '2e personne pluriel masculin régime',
                 'value': 'PERS.=2|NOMB.=p|GENRE=m|CAS=r'},
+            {'label': 'impératif 2e personne pluriel',
+                'value': 'MODE=imp|PERS.=2|NOMB.=p'},
         ])
         non_accentuated = json.loads(self.client.get("/controls/2/api/morph?form=%3Dr %3Dp").data.decode())
         self.assertEqual(
             non_accentuated,
-            [{'label': 'pluriel masculin régime', 'value': 'NOMB.=p|GENRE=m|CAS=r'},
-             {'label': 'singulier féminin régime positif',
-              'value': 'NOMB.=s|GENRE=f|CAS=r|DEGRE=p'},
-             {'label': '2e personne pluriel masculin régime',
+            [{'label': '2e personne pluriel masculin régime',
               'value': 'PERS.=2|NOMB.=p|GENRE=m|CAS=r'},
              {'label': '3e personne pluriel masculin régime',
-              'value': 'PERS.=3|NOMB.=p|GENRE=m|CAS=r'}]
+              'value': 'PERS.=3|NOMB.=p|GENRE=m|CAS=r'},
+             {'label': 'pluriel masculin régime', 'value': 'NOMB.=p|GENRE=m|CAS=r'},
+             {'label': 'singulier féminin régime positif',
+              'value': 'NOMB.=s|GENRE=f|CAS=r|DEGRE=p'}]
         )
 
     def test_edit_then_apply_similar(self):

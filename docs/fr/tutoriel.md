@@ -224,9 +224,11 @@ Ce raccourci permet de lister les tokens dont l’étiquetage n’est pas valid�
 1. Corriger par lot ou modifier la liste de contrôle.
 
 ---
-### 3.6. Annuler la dernière correction
+### 3.6. Revenir sur une correction
 
-`Quick links > Last corrected tokens`
+Il n’y a pas de bouton d’annulation. Le menu `History` liste les corrections avec les anciennes et les nouvelles valeurs : pour annuler une correction, saisissez à nouveau l’ancienne valeur.
+
+Le bouton `Go to bookmark` ramène à la ligne marquée d’un marque-page.
 
 
 ---

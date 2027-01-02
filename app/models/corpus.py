@@ -43,6 +43,18 @@ def _truthy(value) -> bool:
     return str(value).strip().lower() in ("1", "true", "yes", "y") if value is not None else False
 
 
+def _sorted_suggestions(query, typed, value, shown=None):
+    """ Orders autocomplete suggestions: the value which is exactly what was typed first, then
+    alphabetically and ignoring case
+
+    :param value: Column holding the suggested value
+    :param shown: Column to sort on, if not the value itself (readable version of a morphology)
+    """
+    shown = value if shown is None else shown
+    exact = db.case((func.lower(value) == (typed or "").lower(), 0), else_=1)
+    return query.order_by(exact, func.lower(shown), value)
+
+
 class CorpusUser(db.Model):
     """
         Association proxy that link users to corpora
@@ -1386,6 +1398,7 @@ class WordToken(db.Model):
         :type pos: list
         :return: BaseQuery
         """
+        typed = form
         normalised = unidecode.unidecode(form)
         split = False
         retrieve_fields = []
@@ -1470,8 +1483,10 @@ class WordToken(db.Model):
                 *[listed.contains(" {} ".format(candidate), autoescape=True) for candidate in pos]
             ))
         if group_by is True:
-            return query.group_by(*retrieve_fields)
-        return query
+            query = query.group_by(*retrieve_fields)
+        # Control list entries have a readable version or a gloss next to the value: morphologies are sorted on it
+        shown = AllowedMorph.readable if allowed_list and type_like == "morph" else None
+        return _sorted_suggestions(query, typed, retrieve_fields[0], shown)
 
     @staticmethod
     def is_valid(lemma, POS, morph, corpus, form):
@@ -1947,7 +1962,7 @@ class CorpusCustomDictionary(db.Model):
             morph, readable = string.split("    ")
         else:
             morph, readable = string, ""
-        return {"label": morph, "corpus": corpus, "secondary_label": readable, "category": "morph"}
+        return {"label": morph.strip(), "corpus": corpus, "secondary_label": readable.strip(), "category": "morph"}
 
     @staticmethod
     def POS_preproc(string: str, corpus: int) -> Dict[str, str]:
@@ -2023,10 +2038,11 @@ class CorpusCustomDictionary(db.Model):
                 )
         if group_by is True:
             if db.session.get_bind().dialect.name == "postgresql":
-                return query.group_by(*retrieve_fields)
-            return query.group_by(retrieve_fields[0])
+                query = query.group_by(*retrieve_fields)
+            else:
+                query = query.group_by(retrieve_fields[0])
 
-        return query
+        return _sorted_suggestions(query, form, retrieve_fields[0])
 
 
 class ChangeRecord(db.Model):

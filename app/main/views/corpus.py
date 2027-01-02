@@ -526,6 +526,7 @@ def control_list_switch(corpus_id: int):
             )
     return render_template_with_nav_info(
         template="main/control_list_switch.html",
+        corpus=corpus,
         public_control_lists=_get_available(),
         current_control_lists=current_control_lists
     )

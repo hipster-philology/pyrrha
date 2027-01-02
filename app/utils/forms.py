@@ -145,7 +145,7 @@ def read_input_morph(values):
 
 
 def read_input_POS(values):
-    return [x.replace('\r', '') for x in values.split(",") if len(x.replace('\r', '').strip()) > 0]
+    return [x.strip() for x in values.split(",") if x.strip()]
 
 
 def read_input_tokens(tokens):

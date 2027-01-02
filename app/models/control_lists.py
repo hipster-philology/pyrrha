@@ -556,8 +556,8 @@ class AllowedMorph(db.Model):
             if not (label or "").strip():
                 raise PyrrhaError("A morphology has no label: " + " ".join(filter(None, item.values())))
             rows.append(dict(
-                label=label,
-                readable=item.get("readable", label),
+                label=label.strip(),
+                readable=item.get("readable", label.strip()),
                 # POS can be separated by spaces or commas
                 pos=" ".join(re.split(r"[\s,]+", item.get("pos") or "")).strip() or None,
                 control_list=control_lists_id

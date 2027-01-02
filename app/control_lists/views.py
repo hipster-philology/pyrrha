@@ -11,7 +11,7 @@ from app.main.views.utils import render_template_with_nav_info
 from app.models import ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
 from app import db, email, csrf
 from ..utils import PyrrhaError
-from ..utils.forms import strip_or_none, read_input_morph
+from ..utils.forms import strip_or_none, read_input_morph, read_input_POS
 from ..utils.response import format_api_like_reply
 from .forms import SendMailToAdmin, Rename
 
@@ -185,11 +185,7 @@ def edit(cl_id, allowed_type, control_list):
                 if len(x.replace('\r', '').strip()) > 0
             ]
         elif allowed_type == "POS":
-            allowed_values = [
-                x.replace('\r', '')
-                for x in allowed_values.split(",")
-                if len(x.replace('\r', '').strip()) > 0
-            ]
+            allowed_values = read_input_POS(allowed_values)
         try:
             if allowed_type == "morph":
                 allowed_values = read_input_morph(allowed_values)
