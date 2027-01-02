@@ -10,7 +10,7 @@ def format_api_like_reply(result, mode="lemma"):
     result = list(result)
     if mode == "morph" and len(result) == 1:
         return {"value": result[0], "label": result[0]}
-    elif len(result) == 1:
+    elif len(result) == 1 or (mode == "lemma" and not result[1]):
         return result[0]
     elif len(result) == 2:
         return {"value": result[0], "label": result[1]}

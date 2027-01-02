@@ -215,3 +215,20 @@ class TestGenericScript(TestCase):
 
             create_app_mock.assert_called()
             app_mock.run.assert_called()
+
+    def test_edit_user_can_set_a_new_password(self):
+        """ #287: recover an account without sending e-mails """
+        with self.app.app_context():
+            db.create_all()
+            Role.add_default_roles()
+            db.session.add(User(id=1, email="lost@example.org", password="forgotten", confirmed=True))
+            db.session.commit()
+
+        result = self.runner.invoke(
+            self.cli, ["--config", "test", "edit-user", "lost@example.org", "--password"],
+            input="new secret\nnew secret\n"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertNotIn("new secret", result.output)
+        with self.app.app_context():
+            self.assertTrue(db.session.get(User, 1).verify_password("new secret"))

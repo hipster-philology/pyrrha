@@ -2,7 +2,8 @@
 {% import 'macros/form_macros.html' as f %}
 
 {% block content %}
-<form>
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="container">
         <div class="row">
             <h2>

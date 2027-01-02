@@ -42,6 +42,11 @@ class Config:
     # fetch-based API endpoints.
     SESSION_COOKIE_SAMESITE = 'Lax'
 
+    # Host names the application answers to, comma separated. Links sent by email (password reset,
+    # invitations) are built from the host of the request, which must therefore be a known one.
+    TRUSTED_HOSTS = [host.strip() for host in os.environ.get("PYRRHA_TRUSTED_HOSTS", "").split(",")
+                     if host.strip()] or None
+
     # Where the compiled translation catalogs live (absolute, so it does not depend on the working directory)
     BABEL_TRANSLATION_DIRECTORIES = os.path.join(basedir, "translations")
 
@@ -51,6 +56,10 @@ class Config:
         'fr': 'Français',
         'bo_CN': 'བོད་ཡིག',
     }
+
+    # Largest text accepted in a text field, in megabytes (0: no limit). Set it to what the web server
+    # accepts (e.g. nginx client_max_body_size), so that users get a message instead of an error page.
+    TEXTFIELD_MAX_SIZE = float(os.environ.get("PYRRHA_TEXTFIELD_MAX_SIZE") or 0)
 
     # Defaults
     PAGINATION_DEFAULT_TOKENS = 100
@@ -82,6 +91,9 @@ class ProductionConfig(Config):
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = "Lax"
 
+    # Unset (or left to "admin"), a random password is generated when the account is created
+    ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") if os.environ.get("ADMIN_PASSWORD") != "admin" else None
+
     # e.g. postgresql+psycopg://user:password@localhost:5432/pyrrha
     SQLALCHEMY_DATABASE_URI = os.environ.get("PROD_DATABASE_URL")
 
@@ -93,10 +105,10 @@ class ProductionConfig(Config):
             raise RuntimeError(
                 "SECRET_KEY environment variable must be set to a random secret in production."
             )
-        if app.config.get("ADMIN_PASSWORD") == "admin":
-            app.logger.warning(
-                "ADMIN_PASSWORD is the default value. Set the ADMIN_PASSWORD environment variable "
-                "and change the password of the default administrator account."
+        if not app.config.get("TRUSTED_HOSTS"):
+            raise RuntimeError(
+                "PYRRHA_TRUSTED_HOSTS environment variable must list the host names of the site "
+                "in production, e.g. pyrrha.example.org"
             )
 
 
@@ -135,6 +147,9 @@ class BaseTestConfig(Config):
 
     # Disable CSRF for login purpose
     WTF_CSRF_ENABLED = False
+
+    # Tests never talk to a mail server
+    MAIL_SUPPRESS_SEND = True
 
     # Email
     MAIL_SERVER = os.environ.get('MAIL_SERVER') or 'smtp.mailgun.org'

@@ -501,6 +501,7 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   transition: background 0.15s;
 }
 .at-sim-hint:hover { background: #dbeafe; color: #1e40af; }
+.at-sim-hint--lemma { grid-row: auto; }
 
 /* ── Annotation fields ──────────────────────────────────────────────────── */
 
@@ -539,6 +540,29 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   padding: 4px 10px 0;
 }
 .anno-field-label--invalid { color: #c0392b; }
+.anno-dict-add {
+  margin-left: 6px; padding: 0 4px;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  color: #7a5500; background: #fffbee;
+  border: 1px solid #f5c518; border-radius: 3px; cursor: pointer;
+}
+.anno-dict-add:hover { background: #fef3c7; }
+.anno-confirm {
+  position: absolute; top: calc(100% + 3px); left: 0; z-index: 200;
+  width: 260px; padding: 10px 12px;
+  background: var(--at-surface);
+  border: 1px solid var(--at-border-strong); border-radius: 6px;
+  box-shadow: var(--at-dropdown-shadow);
+  font-size: 12px; color: var(--at-text);
+}
+.anno-confirm p { margin: 0 0 8px; }
+.anno-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.anno-confirm-actions button {
+  font-size: 11px; font-weight: 600; border-radius: 4px; padding: 4px 10px; cursor: pointer;
+}
+.anno-confirm-cancel { background: none; border: 1px solid var(--at-border-strong); color: var(--at-text-secondary); }
+.anno-confirm-add { background: #f5c518; border: 1px solid #d9ae0c; color: #3f2d00; }
+.anno-confirm-add:disabled { opacity: .6; cursor: default; }
 
 /* Plain inline input (gloss) */
 .anno-input--inline {
@@ -618,6 +642,9 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   text-transform: uppercase; letter-spacing: 0.06em;
 }
 
+/* Lemma glosses are sentences, not tags */
+.anno-field[data-field="lemma"] .dd-item-label { text-transform: none; letter-spacing: 0; }
+
 /* ── Save / actions ──────────────────────────────────────────────────────── */
 
 .save-btn {
@@ -644,6 +671,21 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
   color: #eff6ff; font-size: 11px; font-style: italic; font-weight: 400;
   white-space: nowrap;
 }
+
+/* Bulk correction bar, shown when rows are selected */
+.at-bulk {
+  position: sticky; top: 0; z-index: 150;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 8px 12px; margin-top: .5rem;
+  background: var(--at-surface);
+  border: 1px solid var(--at-crimson); border-radius: 6px;
+  font-size: 12px;
+}
+.at-bulk-count { font-weight: 600; }
+.at-bulk-fields { display: flex; border: 1px solid var(--at-anno-border); border-radius: 4px; background: var(--at-anno-bg); }
+.at-bulk-clear { background: none; border: none; color: var(--at-text-secondary); text-decoration: underline; cursor: pointer; }
+.at-bulk-status--ok  { color: #16a34a; }
+.at-bulk-status--err { color: #dc2626; }
 
 /* ⋯ row dropdown */
 .at-dropdown { position: relative; display: inline-block; }
@@ -819,3 +861,22 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 
 /* NoSpaceAfter marker next to the form */
 .at-nsa { margin-left: 3px; color: var(--at-text-muted); font-size: 12px; }
+
+/* News page, read from CHANGELOG.md */
+.news { max-width: 760px; }
+.news-entry h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #6c757d; margin: 1rem 0 .5rem; }
+.news-entry h3:first-child { margin-top: 0; }
+.news-entry li { margin-bottom: .35rem; line-height: 1.5; }
+
+/* Usage statistics of the admin dashboard */
+.usage-bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; border-bottom: 1px solid #dee2e6; }
+.usage-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.usage-bar span { display: block; width: 100%; background: #2c7fb8; border-radius: 2px 2px 0 0; }
+.usage-year { display: flex; gap: 3px; overflow-x: auto; }
+.usage-week { display: flex; flex-direction: column; gap: 3px; }
+.usage-day { width: 11px; height: 11px; border-radius: 2px; background: #ebedf0; }
+.usage-day--none { background: transparent; }
+.usage-day.level-1 { background: #bdd7e7; }
+.usage-day.level-2 { background: #6baed6; }
+.usage-day.level-3 { background: #2c7fb8; }
+.usage-day.level-4 { background: #0b4f85; }

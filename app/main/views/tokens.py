@@ -14,11 +14,31 @@ from app import db, csrf
 from .utils import render_template_with_nav_info, request_wants_json, requires_corpus_access
 from .. import main
 from ...models import WordToken, Corpus, ChangeRecord, TokenHistory, Bookmark
-from ...utils.forms import string_to_none
+from ...utils.forms import string_to_none, escape_search_string
 from ...utils.pagination import int_or, MAX_PAGE_SIZE
 from ...utils.tsv import neutralize_formula
 from ...utils.tsv import TSV_CONFIG, stream_tsv
 from ...utils.response import stream_template
+
+
+def _serialize_tokens(corpus, tokens):
+    """ Tokens of a page, as the annotation table expects them """
+    changed = corpus.changed(tokens)
+    invalid = corpus.invalid_columns(tokens)
+    tokens_data = []
+    for tok in tokens:
+        d = tok.to_dict()
+        d["changed"] = tok.id in changed
+        # Only set by the views which called WordToken.get_similar_for_batch
+        d["similar"] = getattr(tok, "similar", 0)
+        d["similar_link"] = url_for(
+            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
+        ) if d["similar"] else None
+        d["left_context"] = tok.left_context or ""
+        d["right_context"] = tok.right_context or ""
+        d["unallowed"] = invalid[tok.id]
+        tokens_data.append(d)
+    return tokens_data
 
 
 def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
@@ -27,6 +47,7 @@ def _corpus_urls(corpus, data_url=None, link_to_corpus=False):
         "data": data_url or url_for("main.tokens_correct_data", corpus_id=corpus.id),
         "save": url_for("main.tokens_correct_single", corpus_id=corpus.id, token_id=0)[:-1],
         "edit": url_for("main.tokens_edit_form", corpus_id=corpus.id, token_id=0)[:-1],
+        "bulk": url_for("main.tokens_correct_bulk", corpus_id=corpus.id),
         "remove": url_for("main.tokens_del_row", corpus_id=corpus.id, token_id=0)[:-1],
         "insert": url_for("main.tokens_add_row", corpus_id=corpus.id, token_id=0)[:-1],
         "bookmark": url_for("main.corpus_bookmark", corpus_id=corpus.id),
@@ -104,19 +125,7 @@ def tokens_correct_data(corpus_id):
     if "similar" in corpus.displayed_columns_by_name:
         WordToken.get_similar_for_batch(corpus, tokens.items)
 
-    changed = corpus.changed(tokens.items)
-
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = getattr(tok, "similar", 0)
-        d["similar_link"] = url_for(
-            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
-        ) if d["similar"] else None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
 
     return jsonify({
         "tokens": tokens_data,
@@ -165,16 +174,7 @@ def tokens_correct_unallowed_data(corpus_id, allowed_type):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -186,6 +186,14 @@ def tokens_correct_unallowed_data(corpus_id, allowed_type):
 
 
 
+def _similar_scope():
+    """ Which tokens a recorded change is to be applied to: same "form" or same "lemma" """
+    scope = request.args.get("scope", "form")
+    if scope not in ("form", "lemma"):
+        abort(400)
+    return scope
+
+
 @main.route('/corpus/<int:corpus_id>/tokens/changes/similar/<int:record_id>')
 @login_required
 @requires_corpus_access("corpus_id")
@@ -193,23 +201,28 @@ def tokens_similar_to_record(corpus_id, record_id):
     corpus = Corpus.query.filter_by(**{"id": corpus_id}).first()
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
     visible_cols = list(corpus.displayed_columns_by_name.keys())
+    scope = _similar_scope()
+    counts = {"form": record.similar_remaining, "lemma": record.similar_lemma_remaining}
     pyrrha_config = {
         "corpus_id": corpus.id,
         "visible_columns": visible_cols,
-        "data_url": url_for("main.tokens_similar_to_record_data", corpus_id=corpus.id, record_id=record_id),
-        "apply_url": url_for("main.tokens_correct_from_record", corpus_id=corpus.id, record_id=record_id),
+        "data_url": url_for("main.tokens_similar_to_record_data", corpus_id=corpus.id, record_id=record_id,
+                            scope=scope),
+        "apply_url": url_for("main.tokens_correct_from_record", corpus_id=corpus.id, record_id=record_id,
+                             scope=scope),
         "record": {
             "lemma":     record.lemma,     "lemma_new":  record.lemma_new,
-            "POS":       record.POS,       "POS_new":    record.POS_new,
-            "morph":     record.morph,     "morph_new":  record.morph_new,
+            # Only the lemma is applied to tokens which merely share the lemma
+            "POS":       record.POS,       "POS_new":    record.POS_new if scope == "form" else record.POS,
+            "morph":     record.morph,     "morph_new":  record.morph_new if scope == "form" else record.morph,
             "user":      "{}.{}".format(record.user.first_name[0], record.user.last_name),
             "created_on": str(record.created_on),
-            "similar_remaining": record.similar_remaining,
+            "similar_remaining": counts[scope],
         },
     }
     return render_template_with_nav_info(
         'main/tokens_similar_to_record.html',
-        corpus=corpus, record=record,
+        corpus=corpus, record=record, scope=scope, counts=counts,
         pyrrha_config=pyrrha_config
     )
 
@@ -220,20 +233,11 @@ def tokens_similar_to_record(corpus_id, record_id):
 def tokens_similar_to_record_data(corpus_id, record_id):
     corpus = Corpus.query.filter_by(**{"id": corpus_id}).first()
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
-    tokens = WordToken.get_similar_to_record(change_record=record).paginate(
+    tokens = WordToken.get_similar_to_record(change_record=record, scope=_similar_scope()).paginate(
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -269,6 +273,8 @@ def tokens_similar_to_token(corpus_id, token_id):
     return render_template_with_nav_info(
         'main/tokens_similar_to_token.html',
         corpus=corpus, mode=mode, token=token,
+        search_url=url_for("main.tokens_search_through_fields", corpus_id=corpus.id,
+                           form=escape_search_string(token.form)),
         pyrrha_config=pyrrha_config
     )
 
@@ -284,16 +290,7 @@ def tokens_similar_to_token_data(corpus_id, token_id):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -323,7 +320,8 @@ def tokens_correct_single(corpus_id, token_id):
             lemma=string_to_none(request.form.get("lemma")),
             POS=string_to_none(request.form.get("POS")),
             morph=string_to_none(request.form.get("morph")),
-            gloss=string_to_none(request.form.get("gloss"))
+            # The gloss is not posted when its column is hidden
+            **({"gloss": string_to_none(request.form["gloss"])} if "gloss" in request.form else {})
         )
         if "similar" in corpus.displayed_columns_by_name:
             similar = {
@@ -333,10 +331,17 @@ def tokens_correct_single(corpus_id, token_id):
         else:
             similar = None
 
-        return jsonify({
-            "token": token.to_dict(),
-            "similar": similar
-        })
+        reply = {"token": token.to_dict(), "similar": similar}
+        lemma_count = change_record.similar_lemma_remaining if similar is not None else 0
+        if lemma_count:
+            reply["similar_lemma"] = {
+                "count": lemma_count,
+                "lemma": change_record.lemma,
+                "link": url_for(".tokens_similar_to_record", corpus_id=corpus_id, record_id=change_record.id,
+                                scope="lemma")
+            }
+
+        return jsonify(reply)
     except WordToken.ValidityError as E:
         response = jsonify({"status": False, "message": E.msg, "details": E.statuses, "new-values": E.invalid_columns})
         response.status_code = 403
@@ -353,6 +358,51 @@ def tokens_correct_single(corpus_id, token_id):
         return response
 
 
+def _is_id_list(ids):
+    """ Whether a JSON value is a list of token ids """
+    return isinstance(ids, list) and all(
+        isinstance(i, int) and not isinstance(i, bool) or (isinstance(i, str) and i.isdigit())
+        for i in ids
+    )
+
+
+@main.route('/corpus/<int:corpus_id>/tokens/correct/bulk', methods=["POST"])
+@login_required
+@requires_corpus_access("corpus_id")
+def tokens_correct_bulk(corpus_id):
+    """ Give the same lemma, POS and/or morph to a selection of tokens
+
+    :param corpus_id: Id of the corpus
+    """
+    corpus = Corpus.get_or_404(corpus_id)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        abort(400)
+    token_ids = payload.get("token_ids")
+    if not _is_id_list(token_ids) or not token_ids or len(token_ids) > MAX_PAGE_SIZE:
+        abort(400)
+    values = {name: payload.get(name) for name in ("lemma", "POS", "morph")}
+    if not all(value is None or isinstance(value, str) for value in values.values()):
+        abort(400)
+    columns = corpus.displayed_columns_by_name
+    try:
+        tokens = WordToken.bulk_update(
+            user_id=current_user.id, corpus_id=corpus_id, token_ids=[int(i) for i in token_ids],
+            **{name: string_to_none(value) for name, value in values.items() if name in columns}
+        )
+    except WordToken.ValidityError as E:
+        return jsonify({"status": False, "message": E.msg, "details": E.statuses}), 403
+    except WordToken.NothingChangedError as E:
+        return jsonify({"status": False, "message": E.msg}), 400
+    except sqlalchemy.exc.DataError:
+        db.session.rollback()
+        return jsonify({"status": False, "message": _("One of the values is too long to be saved.")}), 400
+
+    if "similar" in columns:
+        WordToken.get_similar_for_batch(corpus, tokens)
+    return jsonify({"tokens": _serialize_tokens(corpus, tokens)})
+
+
 @main.route('/corpus/<int:corpus_id>/tokens/similar/<int:record_id>/update', methods=["POST"])
 @csrf.exempt
 @login_required
@@ -367,12 +417,12 @@ def tokens_correct_from_record(corpus_id, record_id):
     record = ChangeRecord.query.filter_by(**{"id": record_id, "corpus": corpus_id}).first_or_404()
     payload = request.get_json(silent=True) or {}
     token_ids = payload.get("word_tokens")
-    if not isinstance(token_ids, list) or not all(
-        isinstance(i, int) and not isinstance(i, bool) or (isinstance(i, str) and i.isdigit())
-        for i in token_ids
-    ):
+    if not _is_id_list(token_ids):
         abort(400)
-    changed = record.apply_changes_to(user_id=current_user.id, token_ids=token_ids)
+    changed = record.apply_changes_to(
+        user_id=current_user.id, token_ids=token_ids,
+        columns=["lemma"] if _similar_scope() == "lemma" else None
+    )
     return jsonify([word_token.to_dict() for word_token in changed])
 
 
@@ -438,16 +488,7 @@ def tokens_needs_review_data(corpus_id):
         page=int_or(request.args.get("page"), 1),
         per_page=int_or(request.args.get("limit"), current_app.config["PAGINATION_DEFAULT_TOKENS"], max_value=MAX_PAGE_SIZE)
     )
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = 0
-        d["similar_link"] = None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
     return jsonify({
         "tokens": tokens_data,
         "page": tokens.page,
@@ -673,7 +714,11 @@ def tokens_search_through_fields(corpus_id):
     token_dict = _search_token_dict(form)
 
     # Only extract prefill values for the search form — no DB query on the shell view
-    input_values = {k: string_to_none(form.get(k)) for k in ('form', 'lemma', 'POS', 'morph')}
+    input_values = {
+        k: string_to_none(form.get(k))
+        for k in ('form', 'lemma', 'POS', 'morph', 'ctx_direction', 'ctx_distance',
+                  'ctx_form', 'ctx_lemma', 'ctx_POS', 'ctx_morph')
+    }
     input_values = {k: v for k, v in input_values.items() if v}
 
     visible_cols = list(corpus.displayed_columns_by_name.keys())
@@ -724,18 +769,7 @@ def tokens_search_data(corpus_id):
     if "similar" in corpus.displayed_columns_by_name:
         WordToken.get_similar_for_batch(corpus, tokens.items)
 
-    changed = corpus.changed(tokens.items)
-    tokens_data = []
-    for tok in tokens.items:
-        d = tok.to_dict()
-        d["changed"] = tok.id in changed
-        d["similar"] = getattr(tok, "similar", 0)
-        d["similar_link"] = url_for(
-            "main.tokens_similar_to_token", corpus_id=corpus.id, token_id=tok.id
-        ) if d["similar"] else None
-        d["left_context"] = tok.left_context or ""
-        d["right_context"] = tok.right_context or ""
-        tokens_data.append(d)
+    tokens_data = _serialize_tokens(corpus, tokens.items)
 
     return jsonify({
         "tokens": tokens_data,

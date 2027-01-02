@@ -15,7 +15,7 @@ from sqlalchemy_utils import database_exists, create_database
 
 from app import create_app, db
 from app.cli import make_cli
-from tests.conftest import teardown_db
+from tests.conftest import teardown_db, temporary_cwd
 from app.models import (
     AllowedLemma,
     AllowedMorph,
@@ -217,7 +217,7 @@ class TestCorpusScript(TestCase):
                 with_allowed_pos=True, partial_allowed_pos=True
             )
 
-        with self.runner.isolated_filesystem() as f:
+        with temporary_cwd() as f:
             curr_dir = str(f)
             test_dir = "some_dir"
             result = self.invoke("corpus-dump", "2", "--path", test_dir)
@@ -263,7 +263,7 @@ class TestCorpusScript(TestCase):
                 with_allowed_pos=True, partial_allowed_pos=True
             )
 
-        with self.runner.isolated_filesystem() as f:
+        with temporary_cwd() as f:
             curr_dir = str(f)
             test_dir = "some_dir"
             result = self.invoke("corpus-dump", "1", "--path", test_dir)
@@ -277,7 +277,7 @@ class TestCorpusScript(TestCase):
 
     def  make_test(self, tests, context):
         with self.app.app_context():
-            with self.runner.isolated_filesystem() as f:
+            with temporary_cwd() as f:
                 cur_dir = str(f)
 
                 shutil.copy(

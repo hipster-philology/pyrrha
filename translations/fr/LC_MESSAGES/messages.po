@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Pyrrha 5.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 12:07+0100\n"
+"POT-Creation-Date: 2027-01-02 10:16+0100\n"
 "PO-Revision-Date: 2026-10-04 10:43+0200\n"
 "Last-Translator: Pyrrha contributors\n"
 "Language: fr\n"
@@ -333,7 +333,7 @@ msgstr "Envoyer le message"
 msgid "Rename"
 msgstr "Renommer"
 
-#: app/control_lists/views.py:43 app/control_lists/views.py:307
+#: app/control_lists/views.py:43 app/control_lists/views.py:319
 msgid "You are not an owner of the list."
 msgstr "Vous n'êtes pas propriétaire de cette liste."
 
@@ -341,103 +341,113 @@ msgstr "Vous n'êtes pas propriétaire de cette liste."
 msgid "No lemma were passed."
 msgstr "Aucun lemme n'a été transmis."
 
-#: app/control_lists/views.py:94 app/control_lists/views.py:96
+#: app/control_lists/views.py:99 app/control_lists/views.py:101
 msgid "Data saved"
 msgstr "Données enregistrées"
 
-#: app/control_lists/views.py:95
+#: app/control_lists/views.py:100
 #, python-format
 msgid "%(count)s already existing lemma(s) skipped"
 msgstr "%(count)s lemme(s) déjà existant(s) ignoré(s)"
 
-#: app/control_lists/views.py:104
+#: app/control_lists/views.py:109
 msgid ""
 "One of the lemma you submitted already exist. Remove this lemma and "
 "resubmit."
 msgstr "Un des lemmes soumis existe déjà. Retirez-le puis soumettez à nouveau."
 
-#: app/control_lists/views.py:106
+#: app/control_lists/views.py:111
 msgid "Database error. Contact the administrator."
 msgstr "Erreur de base de données. Contactez l'administrateur·ice."
 
-#: app/control_lists/views.py:109
+#: app/control_lists/views.py:114
 msgid "Unknown Error"
 msgstr "Erreur inconnue"
 
-#: app/control_lists/views.py:140
+#: app/control_lists/views.py:145
 msgid "The category you selected is wrong petit coquin !"
 msgstr "La catégorie sélectionnée est incorrecte, petit coquin !"
 
-#: app/control_lists/views.py:192
+#: app/control_lists/views.py:194
 msgid "Control List Updated"
 msgstr "Liste de contrôle mise à jour"
 
-#: app/control_lists/views.py:194
+#: app/control_lists/views.py:198
 #, python-format
 msgid "A Pyrrha error occurred: %(error)s"
 msgstr "Une erreur Pyrrha s'est produite : %(error)s"
 
-#: app/control_lists/views.py:196
+#: app/control_lists/views.py:200
 msgid "An unknown error occurred"
 msgstr "Une erreur inconnue s'est produite"
 
-#: app/control_lists/views.py:200 app/templates/main/corpus_new.html:307
-msgid "This should be formatted as a list of lemma separated by new line"
-msgstr "Ce doit être une liste de lemmes séparés par des retours à la ligne"
+#: app/control_lists/views.py:204 app/templates/main/corpus_new.html:311
+msgid ""
+"This should be formatted as a list of lemma separated by new line, each "
+"optionally followed by a tabulation and a gloss"
+msgstr ""
+"Ce doit être une liste de lemmes séparés par des retours à la ligne, "
+"chacun pouvant être suivi d’une tabulation et d’une glose"
 
-#: app/control_lists/views.py:203
+#: app/control_lists/views.py:207
 msgid "This should be formatted as a list of POS separated by comma and no space"
 msgstr "Ce doit être une liste de POS séparées par des virgules, sans espace"
 
-#: app/control_lists/views.py:206
+#: app/control_lists/views.py:210
 msgid ""
 "The TSV should at least have the header : label and could have a readable"
-" column for human"
+" column for human, and a POS column listing, separated by spaces, the POS"
+" each value can be used with"
 msgstr ""
 "Le TSV doit au moins avoir l'en-tête : label, et peut avoir une colonne "
-"readable pour les humains"
+"readable pour les humains, ainsi qu'une colonne POS listant, séparés par "
+"des espaces, les POS avec lesquels chaque valeur peut être employée"
 
-#: app/control_lists/views.py:270
+#: app/control_lists/views.py:282
 msgid "The email has been sent to the control list administrators."
 msgstr "Le message a été envoyé aux administrateur·ices de la liste de contrôle."
 
-#: app/control_lists/views.py:290
+#: app/control_lists/views.py:302
 msgid "The name of the list has been updated."
 msgstr "Le nom de la liste a été mis à jour."
 
-#: app/control_lists/views.py:292
+#: app/control_lists/views.py:304
 msgid "There was an error when we tried to rename your control list."
 msgstr "Une erreur s'est produite lors du renommage de votre liste de contrôle."
 
-#: app/control_lists/views.py:310
+#: app/control_lists/views.py:322
 msgid "This list is already public or submitted."
 msgstr "Cette liste est déjà publique ou en cours de publication."
 
-#: app/control_lists/views.py:333
+#: app/control_lists/views.py:345
 msgid "The email has been sent to the administrators."
 msgstr "Le message a été envoyé aux administrateur·ices."
 
-#: app/control_lists/views.py:337
+#: app/control_lists/views.py:349
 msgid "There was an error during the messaging step"
 msgstr "Une erreur s'est produite lors de l'envoi du message"
 
-#: app/control_lists/views.py:349
+#: app/control_lists/views.py:361 app/control_lists/views.py:384
 msgid "You do not have the rights for this action."
 msgstr "Vous n'avez pas les droits nécessaires pour cette action."
 
-#: app/control_lists/views.py:351
+#: app/control_lists/views.py:363
 msgid "This list is already public."
 msgstr "Cette liste est déjà publique."
 
-#: app/control_lists/views.py:357
+#: app/control_lists/views.py:369
 msgid "This list is now public."
 msgstr "Cette liste est maintenant publique."
 
-#: app/control_lists/views.py:360
+#: app/control_lists/views.py:372
 msgid "There was an error during the update."
 msgstr "Une erreur s'est produite lors de la mise à jour."
 
-#: app/control_lists/views.py:411
+#: app/control_lists/views.py:388
+msgid "This list is now private."
+msgstr "Cette liste est désormais privée."
+
+#: app/control_lists/views.py:438
 msgid "The filters have been updated."
 msgstr "Les filtres ont été mis à jour."
 
@@ -453,34 +463,34 @@ msgstr "Nom"
 msgid "Delete this corpus"
 msgstr "Supprimer ce corpus"
 
-#: app/main/views/corpus.py:66
+#: app/main/views/corpus.py:67
 msgid "You forgot to give a name to your corpus"
 msgstr "Vous avez oublié de donner un nom à votre corpus"
 
-#: app/main/views/corpus.py:92
+#: app/main/views/corpus.py:93
 msgid "You can't disable Lemma and POS and Morph. Keep at least one of them."
 msgstr ""
 "Vous ne pouvez pas désactiver à la fois le lemme, la POS et la "
 "morphologie. Gardez-en au moins un."
 
-#: app/main/views/corpus.py:102
+#: app/main/views/corpus.py:103
 msgid "This control list does not exist"
 msgstr "Cette liste de contrôle n'existe pas"
 
-#: app/main/views/corpus.py:138
+#: app/main/views/corpus.py:143
 msgid "New corpus registered"
 msgstr "Nouveau corpus enregistré"
 
-#: app/main/views/corpus.py:141 app/main/views/corpus.py:167
+#: app/main/views/corpus.py:147 app/main/views/corpus.py:173
 msgid "The corpus cannot be registered. Check your data"
 msgstr "Le corpus n'a pas pu être enregistré. Vérifiez vos données"
 
-#: app/main/views/corpus.py:148
+#: app/main/views/corpus.py:154
 #, python-format
 msgid "You have already a corpus going by the name %(name)s"
 msgstr "Vous avez déjà un corpus nommé %(name)s"
 
-#: app/main/views/corpus.py:153
+#: app/main/views/corpus.py:159
 #, python-format
 msgid ""
 "At least one line of your corpus is missing a token/form. Check line "
@@ -489,81 +499,81 @@ msgstr ""
 "Il manque un token/une forme sur au moins une ligne de votre corpus. "
 "Vérifiez la ligne %(line)s "
 
-#: app/main/views/corpus.py:159
+#: app/main/views/corpus.py:165
 msgid "You did not input any text."
 msgstr "Vous n'avez saisi aucun texte."
 
-#: app/main/views/corpus.py:435
+#: app/main/views/corpus.py:445
 msgid "No bookmark found for this corpus on your account"
 msgstr "Aucun marque-page trouvé pour ce corpus sur votre compte"
 
-#: app/main/views/corpus.py:451
+#: app/main/views/corpus.py:461
 msgid "The corpus has been removed"
 msgstr "Le corpus a été supprimé"
 
-#: app/main/views/corpus.py:454
+#: app/main/views/corpus.py:464
 msgid "The corpus name you entered is not the one expected."
 msgstr "Le nom de corpus saisi n'est pas celui attendu."
 
-#: app/main/views/corpus.py:510
+#: app/main/views/corpus.py:520
 #, python-format
 msgid "The control list has been switched to %(name)s"
 msgstr "La liste de contrôle est maintenant « %(name)s »"
 
-#: app/main/views/corpus.py:517
+#: app/main/views/corpus.py:527
 msgid "An unknown error occurred, the control list has not been switched"
 msgstr ""
 "Une erreur inconnue s'est produite, la liste de contrôle n'a pas été "
 "changée"
 
-#: app/main/views/corpus.py:655
+#: app/main/views/corpus.py:666
 #, python-format
 msgid "Failed to update preferences: %(error)s"
 msgstr "Échec de la mise à jour des préférences : %(error)s"
 
-#: app/main/views/corpus.py:660
+#: app/main/views/corpus.py:671
 msgid "Updated preferences"
 msgstr "Préférences mises à jour"
 
-#: app/main/views/corpus.py:701
+#: app/main/views/corpus.py:712
 msgid "New value saved."
 msgstr "Nouvelle valeur enregistrée."
 
-#: app/main/views/corpus.py:705
+#: app/main/views/corpus.py:716
 msgid "Unable to add to custom dictionary"
 msgstr "Impossible d'ajouter au dictionnaire personnalisé"
 
-#: app/main/views/corpus.py:726
+#: app/main/views/corpus.py:737
 #, python-format
 msgid "Failed to update dictionary: %(error)s"
 msgstr "Échec de la mise à jour du dictionnaire : %(error)s"
 
-#: app/main/views/corpus.py:731
+#: app/main/views/corpus.py:742
 msgid "Updated custom dictionary"
 msgstr "Dictionnaire personnalisé mis à jour"
 
-#: app/main/views/dashboard.py:68 app/main/views/dashboard.py:204
+#: app/main/views/dashboard.py:69 app/main/views/dashboard.py:205
 msgid "Modifications have been saved."
 msgstr "Les modifications ont été enregistrées."
 
-#: app/main/views/dashboard.py:155
+#: app/main/views/dashboard.py:156
 #, python-format
 msgid "Pending corpus '%(name)s' deleted."
 msgstr "Le corpus en attente « %(name)s » a été supprimé."
 
-#: app/main/views/tokens.py:350
+#: app/main/views/tokens.py:355 app/main/views/tokens.py:399
 msgid "One of the values is too long to be saved."
 msgstr "Une des valeurs est trop longue pour être enregistrée."
 
-#: app/main/views/tokens.py:765 app/main/views/tokens.py:819
+#: app/main/views/tokens.py:799 app/main/views/tokens.py:853
 msgid "The form has been updated."
 msgstr "La forme a été mise à jour."
 
-#: app/main/views/tokens.py:791
+#: app/main/views/tokens.py:825
 msgid "The form has been deleted."
 msgstr "La forme a été supprimée."
 
-#: app/main/views/tokens.py:793
+#: app/main/views/tokens.py:827
 msgid "The form was not matched"
 msgstr "La forme ne correspond pas"
 
@@ -571,11 +581,11 @@ msgstr "La forme ne correspond pas"
 msgid "You have not admin access to this corpus."
 msgstr "Vous n'avez pas les droits d'administration sur ce corpus."
 
-#: app/models/corpus.py:1511
+#: app/models/corpus.py:1708 app/models/corpus.py:1775
 msgid "No value where changed"
 msgstr "Aucune valeur n'a été modifiée"
 
-#: app/models/corpus.py:1516
+#: app/models/corpus.py:1719 app/models/corpus.py:1784
 #, python-format
 msgid "Invalid value in %(columns)s"
 msgstr "Valeur invalide dans : %(columns)s"
@@ -907,7 +917,7 @@ msgstr ""
 #: app/templates/control_lists/information_read.html:3
 #: app/templates/control_lists/read.html:3
 #: app/templates/control_lists/read_lemma.html:4
-#: app/templates/macros/nav_macros.html:215
+#: app/templates/macros/nav_macros.html:218
 msgid "Control List"
 msgstr "Liste de contrôle"
 
@@ -967,6 +977,19 @@ msgstr "ZONE DANGEREUSE"
 msgid "Make public"
 msgstr "Rendre publique"
 
+#: app/templates/control_lists/control_list.html:42
+#: app/templates/control_lists/control_list.html:46
+msgid "Make private"
+msgstr "Rendre privée"
+
+#: app/templates/control_lists/control_list.html:43
+msgid ""
+"The list will no longer be offered to new users. Those who already use it"
+" keep their access."
+msgstr ""
+"La liste ne sera plus proposée aux nouveaux utilisateurs. Ceux qui "
+"l’utilisent déjà gardent leur accès."
+
 #: app/templates/control_lists/edit.html:10
 #, python-format
 msgid "Edit allowed %(type)s"
@@ -981,9 +1004,9 @@ msgstr "Valeurs autorisées (%(type)s)"
 #: app/templates/control_lists/ignore_filter.html:86
 #: app/templates/control_lists/information_edit.html:36
 #: app/templates/main/control_list_switch.html:29
-#: app/templates/main/corpus_custom_dictionary.html:56
+#: app/templates/main/corpus_custom_dictionary.html:58
 #: app/templates/main/corpus_edit_allowed_values.html:19
-#: app/templates/main/corpus_new.html:365
+#: app/templates/main/corpus_new.html:369
 #: app/templates/main/corpus_preferences.html:87
 msgid "Submit"
 msgstr "Envoyer"
@@ -1007,7 +1030,7 @@ msgstr ""
 
 #: app/templates/control_lists/ignore_filter.html:25
 #: app/templates/control_lists/information_read.html:24
-#: app/templates/main/corpus_new.html:353
+#: app/templates/main/corpus_new.html:357
 msgid "Ignore"
 msgstr "Ignorer"
 
@@ -1023,7 +1046,7 @@ msgstr ""
 
 #: app/templates/control_lists/ignore_filter.html:36
 #: app/templates/control_lists/information_read.html:22
-#: app/templates/main/corpus_new.html:331
+#: app/templates/main/corpus_new.html:335
 msgid "Punctuation"
 msgstr "Ponctuation"
 
@@ -1040,7 +1063,7 @@ msgstr ""
 
 #: app/templates/control_lists/ignore_filter.html:47
 #: app/templates/control_lists/information_read.html:21
-#: app/templates/main/corpus_new.html:337
+#: app/templates/main/corpus_new.html:341
 msgid "Numeral"
 msgstr "Nombres"
 
@@ -1056,7 +1079,7 @@ msgstr ""
 
 #: app/templates/control_lists/ignore_filter.html:58
 #: app/templates/control_lists/information_read.html:23
-#: app/templates/main/corpus_new.html:11 app/templates/main/corpus_new.html:347
+#: app/templates/main/corpus_new.html:11 app/templates/main/corpus_new.html:351
 #: app/templates/main/corpus_preferences.html:9
 msgid "Metadata"
 msgstr "Métadonnées"
@@ -1088,14 +1111,14 @@ msgid ""
 " or made only of punctuation or digits, is never split. Leave a column "
 "empty to never split it."
 msgstr ""
-"Un lemme, un POS ou une morphologie tel que <code>de+le</code> (pour le token "
-"<em>du</em>) est lu comme plusieurs sous-tokens : il est valide si chacune de "
-"ses parties figure dans la liste de contrôle, et le tableau d'annotation "
-"permet d'éditer chaque partie. Les parties sont alignées entre les colonnes : "
-"le premier lemme, POS et morphologie décrivent le premier sous-token. Une "
-"valeur qui figure telle quelle dans la liste de contrôle, ou composée "
-"uniquement de ponctuation ou de chiffres, n'est jamais découpée. Laissez une "
-"colonne vide pour ne jamais la découper."
+"Un lemme, un POS ou une morphologie tel que <code>de+le</code> (pour le "
+"token <em>du</em>) est lu comme plusieurs sous-tokens : il est valide si "
+"chacune de ses parties figure dans la liste de contrôle, et le tableau "
+"d'annotation permet d'éditer chaque partie. Les parties sont alignées "
+"entre les colonnes : le premier lemme, POS et morphologie décrivent le "
+"premier sous-token. Une valeur qui figure telle quelle dans la liste de "
+"contrôle, ou composée uniquement de ponctuation ou de chiffres, n'est "
+"jamais découpée. Laissez une colonne vide pour ne jamais la découper."
 
 #: app/templates/control_lists/ignore_filter.html:73
 #: app/templates/control_lists/information_read.html:25
@@ -1105,30 +1128,30 @@ msgstr ""
 #: app/templates/main/corpus_info.html:129
 #: app/templates/main/tokens_similar_to_token.html:21
 #: app/templates/main/tokens_similar_to_token.html:31
-#: app/templates/main/tokens_similar_to_token.html:50
+#: app/templates/main/tokens_similar_to_token.html:51
 msgid "Lemma"
 msgstr "Lemme"
 
 #: app/templates/control_lists/ignore_filter.html:74
 #: app/templates/control_lists/information_read.html:25
 #: app/templates/control_lists/macros.html:14
-#: app/templates/macros/nav_macros.html:271
+#: app/templates/macros/nav_macros.html:274
 #: app/templates/macros/tokens_macros.html:515
-#: app/templates/main/corpus_custom_dictionary.html:43
+#: app/templates/main/corpus_custom_dictionary.html:45
 #: app/templates/main/corpus_info.html:155
 #: app/templates/main/tokens_similar_to_token.html:24
 #: app/templates/main/tokens_similar_to_token.html:34
-#: app/templates/main/tokens_similar_to_token.html:51
+#: app/templates/main/tokens_similar_to_token.html:52
 msgid "POS"
 msgstr "POS"
 
 #: app/templates/control_lists/ignore_filter.html:75
 #: app/templates/control_lists/information_read.html:25
 #: app/templates/macros/tokens_macros.html:518
-#: app/templates/main/corpus_custom_dictionary.html:27
+#: app/templates/main/corpus_custom_dictionary.html:28
 #: app/templates/main/tokens_similar_to_token.html:27
 #: app/templates/main/tokens_similar_to_token.html:37
-#: app/templates/main/tokens_similar_to_token.html:52
+#: app/templates/main/tokens_similar_to_token.html:53
 msgid "Morph"
 msgstr "Morphologie"
 
@@ -1142,7 +1165,7 @@ msgid "Description of the control list"
 msgstr "Description de la liste de contrôle"
 
 #: app/templates/control_lists/information_edit.html:17
-#: app/templates/macros/nav_macros.html:113
+#: app/templates/macros/nav_macros.html:116
 msgid "Language"
 msgstr "Langue"
 
@@ -1233,19 +1256,19 @@ msgstr ""
 "accéder librement et contacter les administrateur·ices de cette liste "
 "pour proposer de nouvelles valeurs autorisées, comme des lemmes."
 
-#: app/templates/control_lists/read.html:7
+#: app/templates/control_lists/read.html:8
 msgid "Allowed values for"
 msgstr "Valeurs autorisées pour"
 
-#: app/templates/control_lists/read.html:10
+#: app/templates/control_lists/read.html:11
 msgid "Label"
 msgstr "Étiquette"
 
-#: app/templates/control_lists/read.html:10
+#: app/templates/control_lists/read.html:11
 msgid "Readable"
 msgstr "Lisible"
 
-#: app/templates/control_lists/read.html:28
+#: app/templates/control_lists/read.html:30
 msgid "No allowed value in this category"
 msgstr "Aucune valeur autorisée dans cette catégorie"
 
@@ -1259,8 +1282,8 @@ msgid "Add new lemma"
 msgstr "Ajouter un lemme"
 
 #: app/templates/control_lists/read_lemma.html:18
-msgid "One lemma per line"
-msgstr "Un lemme par ligne"
+msgid "One lemma per line, optionally followed by a tabulation and a gloss"
+msgstr "Un lemme par ligne, éventuellement suivi d’une tabulation et d’une glose"
 
 #: app/templates/control_lists/read_lemma.html:19
 msgid "Save the new lemmas"
@@ -1317,17 +1340,17 @@ msgid "Options :"
 msgstr "Options :"
 
 #: app/templates/control_lists/read_lemma.html:48
-#: app/templates/main/tokens_search_through_fields.html:64
+#: app/templates/main/tokens_search_through_fields.html:93
 msgid "* can be used to match partial words, eg."
 msgstr "* permet de trouver des mots partiels, p. ex."
 
 #: app/templates/control_lists/read_lemma.html:49
-#: app/templates/main/tokens_search_through_fields.html:65
+#: app/templates/main/tokens_search_through_fields.html:94
 msgid "! can be used to negate a match, eg."
 msgstr "! permet de nier une correspondance, p. ex."
 
 #: app/templates/control_lists/read_lemma.html:50
-#: app/templates/main/tokens_search_through_fields.html:66
+#: app/templates/main/tokens_search_through_fields.html:95
 msgid "| can be used to perform an OR operation, eg."
 msgstr "| permet d'effectuer un OU logique, p. ex."
 
@@ -1384,6 +1407,13 @@ msgstr "Page introuvable"
 msgid "Internal Server Error"
 msgstr "Erreur interne du serveur"
 
+#: app/templates/layouts/base.html:10
+#, python-format
+msgid "This text is too large to be sent: the limit is %(size)s MB."
+msgstr ""
+"Ce texte est trop volumineux pour être envoyé : la limite est de %(size)s"
+" Mo."
+
 #: app/templates/macros/dashboard_macros.html:9
 msgid "All account types"
 msgstr "Tous les types de compte"
@@ -1427,13 +1457,13 @@ msgid "More detailed view..."
 msgstr "Vue plus détaillée…"
 
 #: app/templates/macros/dashboard_macros.html:126
-#: app/templates/macros/nav_macros.html:296
+#: app/templates/macros/nav_macros.html:299
 msgid "Corpora"
 msgstr "Corpus"
 
 #: app/templates/macros/dashboard_macros.html:142
-#: app/templates/macros/nav_macros.html:90
-#: app/templates/main/corpus_new.html:239
+#: app/templates/macros/nav_macros.html:93
+#: app/templates/main/corpus_new.html:243
 #: app/templates/main/user_control_lists.html:7
 msgid "Control Lists"
 msgstr "Listes de contrôle"
@@ -1501,7 +1531,7 @@ msgid "Save modifications"
 msgstr "Enregistrer les modifications"
 
 #: app/templates/macros/header_macros.html:2
-#: app/templates/macros/nav_macros.html:200
+#: app/templates/macros/nav_macros.html:203
 #: app/templates/main/corpus_edit_allowed_values.html:5
 #: app/templates/main/corpus_info.html:5
 #: app/templates/main/tokens_add_row.html:8
@@ -1539,207 +1569,216 @@ msgstr "Se connecter"
 msgid "Toggle navigation"
 msgstr "Afficher/masquer la navigation"
 
-#: app/templates/macros/nav_macros.html:62
+#: app/templates/macros/nav_macros.html:60 app/templates/main/news.html:4
+#: app/templates/main/news.html:8
+msgid "News"
+msgstr "Actualités"
+
+#: app/templates/macros/nav_macros.html:65
 #: app/templates/main/corpus_list.html:7
 msgid "My Corpora"
 msgstr "Mes corpus"
 
-#: app/templates/macros/nav_macros.html:65
+#: app/templates/macros/nav_macros.html:68
 #: app/templates/main/corpus_list.html:10
 msgid "New Corpus"
 msgstr "Nouveau corpus"
 
-#: app/templates/macros/nav_macros.html:73
+#: app/templates/macros/nav_macros.html:76
 msgid "Favorites"
 msgstr "Favoris"
 
-#: app/templates/macros/nav_macros.html:94
+#: app/templates/macros/nav_macros.html:97
 msgid "Manage"
 msgstr "Gérer"
 
-#: app/templates/macros/nav_macros.html:121
+#: app/templates/macros/nav_macros.html:124
 msgid "Bug or request ?"
 msgstr "Bug ou demande ?"
 
-#: app/templates/macros/nav_macros.html:122
+#: app/templates/macros/nav_macros.html:125
 msgid "Help"
 msgstr "Aide"
 
-#: app/templates/macros/nav_macros.html:133
+#: app/templates/macros/nav_macros.html:136
 msgid "Page navigation"
 msgstr "Navigation entre les pages"
 
-#: app/templates/macros/nav_macros.html:158
+#: app/templates/macros/nav_macros.html:161
 msgid "Go to"
 msgstr "Aller à"
 
-#: app/templates/macros/nav_macros.html:161
-#: app/templates/macros/nav_macros.html:162
+#: app/templates/macros/nav_macros.html:164
+#: app/templates/macros/nav_macros.html:165
 msgid "Page"
 msgstr "Page"
 
-#: app/templates/macros/nav_macros.html:186
+#: app/templates/macros/nav_macros.html:189
 msgid "Go back to top"
 msgstr "Retour en haut"
 
-#: app/templates/macros/nav_macros.html:194
+#: app/templates/macros/nav_macros.html:197
 msgid "Menu"
 msgstr "Menu"
 
-#: app/templates/macros/nav_macros.html:202
+#: app/templates/macros/nav_macros.html:205
 msgid "Get corpus statistics and informations"
 msgstr "Obtenir les statistiques et informations du corpus"
 
-#: app/templates/macros/nav_macros.html:203
+#: app/templates/macros/nav_macros.html:206
 msgid "Home"
 msgstr "Accueil"
 
-#: app/templates/macros/nav_macros.html:204
+#: app/templates/macros/nav_macros.html:207
 msgid "Manage corpus' settings"
 msgstr "Gérer les paramètres du corpus"
 
-#: app/templates/macros/nav_macros.html:205
+#: app/templates/macros/nav_macros.html:208
 #: app/templates/main/corpus_preferences.html:6
 msgid "Preferences"
 msgstr "Préférences"
 
-#: app/templates/macros/nav_macros.html:208
+#: app/templates/macros/nav_macros.html:211
 msgid "Manage who can access this corpus"
 msgstr "Gérer qui peut accéder à ce corpus"
 
-#: app/templates/macros/nav_macros.html:209
+#: app/templates/macros/nav_macros.html:212
 #: app/templates/main/corpus_list.html:30 app/templates/main/dashboard.html:14
 #: app/templates/main/dashboard_corpus_table.html:28
 msgid "Users"
 msgstr "Utilisateur·ices"
 
-#: app/templates/macros/nav_macros.html:217
+#: app/templates/macros/nav_macros.html:220
 msgid "Edit values in the control list"
 msgstr "Modifier les valeurs de la liste de contrôle"
 
-#: app/templates/macros/nav_macros.html:218
+#: app/templates/macros/nav_macros.html:221
 #: app/templates/macros/tokens_macros.html:453
 msgid "Edit"
 msgstr "Modifier"
 
-#: app/templates/macros/nav_macros.html:221
+#: app/templates/macros/nav_macros.html:224
 msgid "Switch for another control list"
 msgstr "Passer à une autre liste de contrôle"
 
-#: app/templates/macros/nav_macros.html:222
+#: app/templates/macros/nav_macros.html:225
 #: app/templates/main/tokens_similar_to_record.html:16
 msgid "Change"
 msgstr "Changer"
 
-#: app/templates/macros/nav_macros.html:225
+#: app/templates/macros/nav_macros.html:228
 msgid "Edit value in the corpus custom dictionary"
 msgstr "Modifier les valeurs du dictionnaire personnalisé du corpus"
 
-#: app/templates/macros/nav_macros.html:226
+#: app/templates/macros/nav_macros.html:229
 msgid "Corpus Custom Dictionary"
 msgstr "Dictionnaire personnalisé du corpus"
 
-#: app/templates/macros/nav_macros.html:229
+#: app/templates/macros/nav_macros.html:232
 msgid "Browse editions of the base text"
 msgstr "Parcourir les éditions du texte de base"
 
-#: app/templates/macros/nav_macros.html:230
+#: app/templates/macros/nav_macros.html:233
 msgid "Text history"
 msgstr "Historique du texte"
 
-#: app/templates/macros/nav_macros.html:233
+#: app/templates/macros/nav_macros.html:236
 #: app/templates/main/corpus_delete.html:8
 msgid "Delete the corpus"
 msgstr "Supprimer le corpus"
 
-#: app/templates/macros/nav_macros.html:234
+#: app/templates/macros/nav_macros.html:237
 msgid "Delete the corpus (2 steps)"
 msgstr "Supprimer le corpus (2 étapes)"
 
-#: app/templates/macros/nav_macros.html:239
+#: app/templates/macros/nav_macros.html:242
 msgid "Quickly return to a bookmarked token"
 msgstr "Revenir rapidement à un token marqué"
 
-#: app/templates/macros/nav_macros.html:240
+#: app/templates/macros/nav_macros.html:243
 msgid "Go to bookmark"
 msgstr "Aller au marque-page"
 
-#: app/templates/macros/nav_macros.html:244
+#: app/templates/macros/nav_macros.html:247
 msgid "Annotations"
 msgstr "Annotations"
 
-#: app/templates/macros/nav_macros.html:246
+#: app/templates/macros/nav_macros.html:249
 msgid "Correct annotations"
 msgstr "Corriger les annotations"
 
-#: app/templates/macros/nav_macros.html:247
+#: app/templates/macros/nav_macros.html:250
 #: app/templates/main/tokens_edit_form.html:35
 msgid "Correct"
 msgstr "Corriger"
 
-#: app/templates/macros/nav_macros.html:249
+#: app/templates/macros/nav_macros.html:252
 msgid "Search through the corpus and its annotations"
 msgstr "Rechercher dans le corpus et ses annotations"
 
-#: app/templates/macros/nav_macros.html:250
-#: app/templates/main/tokens_search_through_fields.html:69
+#: app/templates/macros/nav_macros.html:253
+#: app/templates/main/tokens_search_through_fields.html:101
 msgid "Search"
 msgstr "Rechercher"
 
-#: app/templates/macros/nav_macros.html:252
+#: app/templates/macros/nav_macros.html:255
 msgid "Export annotations"
 msgstr "Exporter les annotations"
 
-#: app/templates/macros/nav_macros.html:253
+#: app/templates/macros/nav_macros.html:256
 #: app/templates/main/corpus_list.html:35
 #: app/templates/main/dashboard_corpus_table.html:32
 msgid "Export"
 msgstr "Exporter"
 
-#: app/templates/macros/nav_macros.html:255
+#: app/templates/macros/nav_macros.html:258
 msgid "Browse the annotations' history"
 msgstr "Parcourir l'historique des annotations"
 
-#: app/templates/macros/nav_macros.html:256
+#: app/templates/macros/nav_macros.html:259
 msgid "History"
 msgstr "Historique"
 
-#: app/templates/macros/nav_macros.html:258
+#: app/templates/macros/nav_macros.html:261
 #: app/templates/main/tokens_needs_review.html:11
 msgid "Tokens flagged for review"
 msgstr "Tokens marqués à relire"
 
-#: app/templates/macros/nav_macros.html:259
+#: app/templates/macros/nav_macros.html:262
 msgid "To review"
 msgstr "À relire"
 
-#: app/templates/macros/nav_macros.html:263
+#: app/templates/macros/nav_macros.html:266
 msgid "Correct unallowed ..."
 msgstr "Corriger les valeurs non autorisées…"
 
-#: app/templates/macros/nav_macros.html:265
+#: app/templates/macros/nav_macros.html:268
 msgid "Correct annotations with unallowed lemma"
 msgstr "Corriger les annotations avec un lemme non autorisé"
 
-#: app/templates/macros/nav_macros.html:266
+#: app/templates/macros/nav_macros.html:269
 msgid "lemma"
 msgstr "lemme"
 
-#: app/templates/macros/nav_macros.html:270
+#: app/templates/macros/nav_macros.html:273
 msgid "Correct annotations with unallowed POS"
 msgstr "Corriger les annotations avec une POS non autorisée"
 
-#: app/templates/macros/nav_macros.html:275
+#: app/templates/macros/nav_macros.html:278
 msgid "Correct annotations with unallowed morphology"
 msgstr "Corriger les annotations avec une morphologie non autorisée"
 
-#: app/templates/macros/nav_macros.html:276
+#: app/templates/macros/nav_macros.html:279
 msgid "morphology"
 msgstr "morphologie"
 
-#: app/templates/macros/nav_macros.html:291
+#: app/templates/macros/nav_macros.html:294
 msgid "Your corpora"
 msgstr "Vos corpus"
+
+#: app/templates/macros/news_macros.html:3
+msgid "Latest changes"
+msgstr "Derniers changements"
 
 #: app/templates/macros/tokens_macros.html:16
 msgid "Save checked similar lemma"
@@ -1777,7 +1816,8 @@ msgstr "Id"
 #: app/templates/main/tokens_del_row.html:14
 #: app/templates/main/tokens_edit_form.html:14
 #: app/templates/main/tokens_search_through_fields.html:21
-#: app/templates/main/tokens_similar_to_token.html:48
+#: app/templates/main/tokens_search_through_fields.html:79
+#: app/templates/main/tokens_similar_to_token.html:49
 msgid "Form"
 msgstr "Forme"
 
@@ -1788,7 +1828,7 @@ msgstr "Forme"
 #: app/templates/main/tokens_del_row.html:15
 #: app/templates/main/tokens_edit_form.html:15
 #: app/templates/main/tokens_similar_to_record.html:28
-#: app/templates/main/tokens_similar_to_token.html:49
+#: app/templates/main/tokens_similar_to_token.html:50
 msgid "Context"
 msgstr "Contexte"
 
@@ -1894,11 +1934,11 @@ msgstr "Dictionnaire personnalisé"
 msgid "Dictionaries"
 msgstr "Dictionnaires"
 
-#: app/templates/main/corpus_custom_dictionary.html:21
+#: app/templates/main/corpus_custom_dictionary.html:22
 msgid "List of supplementaries lemma for this corpus. One per line"
 msgstr "Liste de lemmes supplémentaires pour ce corpus. Un par ligne"
 
-#: app/templates/main/corpus_custom_dictionary.html:35
+#: app/templates/main/corpus_custom_dictionary.html:37
 msgid ""
 "List of supplementaries morph for this corpus. One per line, a human "
 "readable version of the code\n"
@@ -1909,15 +1949,15 @@ msgstr ""
 " version lisible du code peut être donnée après une tabulation (4 espaces"
 " sont automatiquement transformés en tabulation). P. ex."
 
-#: app/templates/main/corpus_custom_dictionary.html:37
+#: app/templates/main/corpus_custom_dictionary.html:39
 msgid "Morph=MyMorph    My human readable morph"
 msgstr "Morph=MaMorph    Ma morphologie lisible"
 
-#: app/templates/main/corpus_custom_dictionary.html:51
+#: app/templates/main/corpus_custom_dictionary.html:53
 msgid "List of supplementaries POS for this corpus. Separated by coma:"
 msgstr "Liste de POS supplémentaires pour ce corpus. Séparées par des virgules :"
 
-#: app/templates/main/corpus_custom_dictionary.html:51
+#: app/templates/main/corpus_custom_dictionary.html:53
 msgid "MyPos,MyPos2"
 msgstr "MaPos,MaPos2"
 
@@ -1954,7 +1994,7 @@ msgid "Allowed Lemma"
 msgstr "Lemmes autorisés"
 
 #: app/templates/main/corpus_generate_fixtures.html:15
-#: app/templates/main/corpus_new.html:311
+#: app/templates/main/corpus_new.html:315
 msgid "Allowed POS"
 msgstr "POS autorisées"
 
@@ -2263,7 +2303,19 @@ msgstr "Service de lemmatisation"
 msgid "Select a service…"
 msgstr "Choisir un service…"
 
+#: app/templates/main/corpus_new.html:193
+msgid "Checking the service…"
+msgstr "Vérification du service…"
+
 #: app/templates/main/corpus_new.html:194
+msgid "The service is online."
+msgstr "Le service est en ligne."
+
+#: app/templates/main/corpus_new.html:195
+msgid "The service does not answer. Try again later."
+msgstr "Le service ne répond pas. Réessayez plus tard."
+
+#: app/templates/main/corpus_new.html:198
 #, python-format
 msgid ""
 "\n"
@@ -2276,23 +2328,23 @@ msgstr ""
 "<i>%(provider)s</i>.\n"
 "                        "
 
-#: app/templates/main/corpus_new.html:211
+#: app/templates/main/corpus_new.html:215
 msgid "Process → fill TSV below"
 msgstr "Traiter → remplir le TSV ci-dessous"
 
-#: app/templates/main/corpus_new.html:216
+#: app/templates/main/corpus_new.html:220
 msgid "loading…"
 msgstr "chargement…"
 
-#: app/templates/main/corpus_new.html:217
+#: app/templates/main/corpus_new.html:221
 msgid "tokens processed…"
 msgstr "tokens traités…"
 
-#: app/templates/main/corpus_new.html:227
+#: app/templates/main/corpus_new.html:231
 msgid "Resulting tokens (TSV)"
 msgstr "Tokens obtenus (TSV)"
 
-#: app/templates/main/corpus_new.html:228
+#: app/templates/main/corpus_new.html:232
 msgid ""
 "This is what will be saved. Choices 2 and 3 above populate it "
 "automatically."
@@ -2300,11 +2352,11 @@ msgstr ""
 "C'est ce qui sera enregistré. Les choix 2 et 3 ci-dessus le remplissent "
 "automatiquement."
 
-#: app/templates/main/corpus_new.html:246
+#: app/templates/main/corpus_new.html:250
 msgid "Use an existing control list"
 msgstr "Utiliser une liste de contrôle existante"
 
-#: app/templates/main/corpus_new.html:249
+#: app/templates/main/corpus_new.html:253
 msgid ""
 "By using shared control lists, you ensure that you stick to accepted "
 "values in\n"
@@ -2316,11 +2368,11 @@ msgstr ""
 "pourrez proposer de nouvelles valeurs aux administrateur·ices des listes "
 "de contrôle."
 
-#: app/templates/main/corpus_new.html:272
+#: app/templates/main/corpus_new.html:276
 msgid "Write your own"
 msgstr "Écrire la vôtre"
 
-#: app/templates/main/corpus_new.html:274
+#: app/templates/main/corpus_new.html:278
 msgid ""
 "In case the configurations provided do not fit your need, you can create "
 "your own configuration.\n"
@@ -2335,123 +2387,126 @@ msgstr ""
 "pour l'ensemble des utilisateur·ices. Vous pourrez aussi ajouter plus "
 "tard des informations bibliographiques sur vos paramètres."
 
-#: app/templates/main/corpus_new.html:281
+#: app/templates/main/corpus_new.html:285
 msgid "Load a configuration"
 msgstr "Charger une configuration"
 
-#: app/templates/main/corpus_new.html:282
+#: app/templates/main/corpus_new.html:286
 msgid "This helps kickstarting configuration"
 msgstr "Cela aide à démarrer la configuration"
 
-#: app/templates/main/corpus_new.html:288
+#: app/templates/main/corpus_new.html:292
 msgid "Ancien Français"
 msgstr "Ancien français"
 
-#: app/templates/main/corpus_new.html:289
+#: app/templates/main/corpus_new.html:293
 msgid "Latin (LASLA)"
 msgstr "Latin (LASLA)"
 
-#: app/templates/main/corpus_new.html:292
+#: app/templates/main/corpus_new.html:296
 msgid "Load"
 msgstr "Charger"
 
-#: app/templates/main/corpus_new.html:297
+#: app/templates/main/corpus_new.html:301
 msgid "Lemma loaded"
 msgstr "Lemmes chargés"
 
-#: app/templates/main/corpus_new.html:298
+#: app/templates/main/corpus_new.html:302
 msgid "POS loaded"
 msgstr "POS chargées"
 
-#: app/templates/main/corpus_new.html:299
+#: app/templates/main/corpus_new.html:303
 msgid "Morphology loaded"
 msgstr "Morphologies chargées"
 
-#: app/templates/main/corpus_new.html:306
+#: app/templates/main/corpus_new.html:310
 msgid "Allowed lemma"
 msgstr "Lemmes autorisés"
 
-#: app/templates/main/corpus_new.html:312
+#: app/templates/main/corpus_new.html:316
 msgid "This should be formatted as a list of POS separated by comma"
 msgstr "Ce doit être une liste de POS séparées par des virgules"
 
-#: app/templates/main/corpus_new.html:312
+#: app/templates/main/corpus_new.html:316
 msgid "and no space"
 msgstr "et sans espace"
 
-#: app/templates/main/corpus_new.html:316
+#: app/templates/main/corpus_new.html:320
 msgid "Allowed Morph (as TSV content)"
 msgstr "Morphologies autorisées (au format TSV)"
 
-#: app/templates/main/corpus_new.html:317
+#: app/templates/main/corpus_new.html:321
 msgid ""
 "The TSV should at least have the header : label and could have a "
-"<code>readable</code> column for human"
+"<code>readable</code> column for human, and a <code>POS</code> column "
+"listing, separated by spaces, the POS each value can be used with"
 msgstr ""
 "Le TSV doit au moins avoir l'en-tête : label, et peut avoir une colonne "
-"<code>readable</code> pour les humains"
+"<code>readable</code> pour les humains, ainsi qu'une colonne "
+"<code>POS</code> listant, séparés par des espaces, les POS avec lesquels "
+"chaque valeur peut être employée"
 
-#: app/templates/main/corpus_new.html:323
+#: app/templates/main/corpus_new.html:327
 msgid "Ignore Elements in Control List:"
 msgstr "Ignorer des éléments de la liste de contrôle :"
 
-#: app/templates/main/corpus_new.html:376
+#: app/templates/main/corpus_new.html:380
 msgid "Retry"
 msgstr "Réessayer"
 
-#: app/templates/main/corpus_new.html:377
+#: app/templates/main/corpus_new.html:381
 msgid "Abort"
 msgstr "Abandonner"
 
-#: app/templates/main/corpus_new.html:537
+#: app/templates/main/corpus_new.html:541
 msgid "Creating corpus…"
 msgstr "Création du corpus…"
 
-#: app/templates/main/corpus_new.html:547
+#: app/templates/main/corpus_new.html:551
 msgid "Network error during corpus creation: "
 msgstr "Erreur réseau pendant la création du corpus : "
 
-#: app/templates/main/corpus_new.html:553
+#: app/templates/main/corpus_new.html:557
 msgid "Corpus creation failed."
 msgstr "La création du corpus a échoué."
 
-#: app/templates/main/corpus_new.html:572
+#: app/templates/main/corpus_new.html:576
 msgid "Uploading tokens…"
 msgstr "Téléversement des tokens…"
 
-#: app/templates/main/corpus_new.html:574
+#: app/templates/main/corpus_new.html:578
 msgid "tokens uploaded"
 msgstr "tokens téléversés"
 
-#: app/templates/main/corpus_new.html:585
+#: app/templates/main/corpus_new.html:589
 msgid "Network error on chunk "
 msgstr "Erreur réseau sur le lot "
 
-#: app/templates/main/corpus_new.html:590
+#: app/templates/main/corpus_new.html:594
 msgid "Error on chunk "
 msgstr "Erreur sur le lot "
 
-#: app/templates/main/corpus_new.html:590
+#: app/templates/main/corpus_new.html:594
 msgid "Upload failed."
 msgstr "Le téléversement a échoué."
 
-#: app/templates/main/corpus_new.html:606
+#: app/templates/main/corpus_new.html:610
 msgid "Finalizing…"
 msgstr "Finalisation…"
 
-#: app/templates/main/corpus_new.html:615
+#: app/templates/main/corpus_new.html:619
 msgid "Network error during finalization: "
 msgstr "Erreur réseau pendant la finalisation : "
 
-#: app/templates/main/corpus_new.html:621
+#: app/templates/main/corpus_new.html:625
 msgid "Finalization failed."
 msgstr "La finalisation a échoué."
 
-#: app/templates/main/corpus_new.html:626
+#: app/templates/main/corpus_new.html:630
 msgid "Done!"
 msgstr "Terminé !"
 
-#: app/templates/main/corpus_new.html:847
+#: app/templates/main/corpus_new.html:851
 msgid "Something went wrong loading"
 msgstr "Un problème est survenu lors du chargement de"
 
@@ -2500,6 +2555,37 @@ msgstr "Toutes les listes de contrôle"
 #: app/templates/main/dashboard.html:30
 msgid "Browse, search and manage every control list"
 msgstr "Parcourir, rechercher et gérer toutes les listes de contrôle"
+
+#: app/templates/main/dashboard.html:35
+msgid "Usage"
+msgstr "Utilisation"
+
+#: app/templates/main/dashboard.html:40
+#, python-format
+msgid "Corrections over the last 30 days: %(total)s"
+msgstr "Corrections sur les 30 derniers jours : %(total)s"
+
+#: app/templates/main/dashboard.html:41
+msgid "Corrections per day over the last 30 days"
+msgstr "Corrections par jour sur les 30 derniers jours"
+
+#: app/templates/main/dashboard.html:48
+#, python-format
+msgid "highest day: %(count)s"
+msgstr "jour le plus actif : %(count)s"
+
+#: app/templates/main/dashboard.html:57
+msgid "Most corrected corpora (30 days)"
+msgstr "Corpus les plus corrigés (30 jours)"
+
+#: app/templates/main/dashboard.html:62
+msgid "No correction in this period."
+msgstr "Aucune correction sur cette période."
+
+#: app/templates/main/dashboard.html:71
+#, python-format
+msgid "Corrections over the last year: %(total)s"
+msgstr "Corrections sur l’année écoulée : %(total)s"
 
 #: app/templates/main/dashboard_corpus_table.html:12
 msgid "Pending corpora"
@@ -2556,11 +2642,11 @@ msgstr "Supprimer le corpus en attente"
 msgid "Delete"
 msgstr "Supprimer"
 
-#: app/templates/main/index.html:5
+#: app/templates/main/index.html:6
 msgid "Welcome to Pyrrha !"
 msgstr "Bienvenue sur Pyrrha !"
 
-#: app/templates/main/index.html:6
+#: app/templates/main/index.html:7
 msgid ""
 "Pyrrha is a simple Python Flask WebApp to fasten the post-correction of "
 "lemmatized and morpho-syntactic tagged corpora."
@@ -2568,7 +2654,7 @@ msgstr ""
 "Pyrrha est une application web Python Flask simple pour accélérer la "
 "post-correction de corpus lemmatisés et étiquetés morpho-syntaxiquement."
 
-#: app/templates/main/index.html:7
+#: app/templates/main/index.html:8
 msgid ""
 "It is under active development at the <a "
 "href=\"http://www.chartes.psl.eu\">École Nationale des Chartes</a> and "
@@ -2580,13 +2666,29 @@ msgstr ""
 "trouve sur <a href=\"https://github.com/hipster-"
 "philology/pyrrha\">GitHub</a>."
 
-#: app/templates/main/index.html:8
+#: app/templates/main/index.html:9
 msgid ""
 "To cite it in a paper, please use the information available on <a "
 "href=\"https://doi.org/10.5281/zenodo.2325427\">Zenodo</a>"
 msgstr ""
 "Pour la citer dans une publication, utilisez les informations disponibles"
 " sur <a href=\"https://doi.org/10.5281/zenodo.2325427\">Zenodo</a>"
+
+#: app/templates/main/index.html:13
+msgid "All the news"
+msgstr "Toutes les actualités"
+
+#: app/templates/main/news.html:12
+msgid "Nothing to report yet."
+msgstr "Rien à signaler pour le moment."
+
+#: app/templates/main/news.html:16
+msgid "Newer"
+msgstr "Plus récentes"
+
+#: app/templates/main/news.html:17
+msgid "Older"
+msgstr "Plus anciennes"
 
 #: app/templates/main/tokens_add_row.html:8
 msgid "Add a token"
@@ -2704,17 +2806,86 @@ msgstr "Rechercher des tokens dans le corpus"
 msgid "Enter form"
 msgstr "Saisissez une forme"
 
-#: app/templates/main/tokens_search_through_fields.html:62
+#: app/templates/main/tokens_search_through_fields.html:63
+msgid "Context: a neighbouring token must match"
+msgstr "Contexte : un token voisin doit correspondre"
+
+#: app/templates/main/tokens_search_through_fields.html:66
+msgid "Position of the neighbouring token"
+msgstr "Position du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:67
+msgid "Before or after"
+msgstr "Avant ou après"
+
+#: app/templates/main/tokens_search_through_fields.html:68
+msgid "Before"
+msgstr "Avant"
+
+#: app/templates/main/tokens_search_through_fields.html:69
+msgid "After"
+msgstr "Après"
+
+#: app/templates/main/tokens_search_through_fields.html:73
+msgid "Maximum distance in tokens"
+msgstr "Distance maximale en tokens"
+
+#: app/templates/main/tokens_search_through_fields.html:75
+#, python-format
+msgid "within %(num)d token"
+msgid_plural "within %(num)d tokens"
+msgstr[0] "à %(num)d token au plus"
+msgstr[1] "à %(num)d tokens au plus"
+
+#: app/templates/main/tokens_search_through_fields.html:79
+msgid "Form of the neighbouring token"
+msgstr "Forme du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:81
+msgid "Lemma of the neighbouring token"
+msgstr "Lemme du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:84
+msgid "POS of the neighbouring token"
+msgstr "POS du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:87
+msgid "Morphology of the neighbouring token"
+msgstr "Morphologie du token voisin"
+
+#: app/templates/main/tokens_search_through_fields.html:91
 msgid "Ignore case."
 msgstr "Ignorer la casse."
 
-#: app/templates/main/tokens_search_through_fields.html:67
+#: app/templates/main/tokens_search_through_fields.html:97
+msgid "In the morphology field, | only means OR when surrounded by spaces, eg."
+msgstr ""
+"Dans le champ de morphologie, | ne signifie OU que s’il est entouré "
+"d’espaces, par ex."
+
+#: app/templates/main/tokens_search_through_fields.html:99
 msgid "To search forms which do not contain"
 msgstr "Pour chercher les formes qui ne contiennent pas"
 
 #: app/templates/main/tokens_similar_to_record.html:62
 msgid "Similar matching:"
 msgstr "Correspondances similaires :"
+
+#: app/templates/main/tokens_similar_to_record.html:67
+msgid "Same form"
+msgstr "Même forme"
+
+#: app/templates/main/tokens_similar_to_record.html:70
+msgid "Same lemma"
+msgstr "Même lemme"
+
+#: app/templates/main/tokens_similar_to_record.html:74
+msgid ""
+"Every token with the old lemma, whatever its form. Only the lemma is "
+"changed."
+msgstr ""
+"Tous les tokens ayant l’ancien lemme, quelle que soit leur forme. Seul le"
+" lemme est modifié."
 
 #: app/templates/main/tokens_similar_to_token.html:13
 msgid "Similar tokens"
@@ -2748,13 +2919,22 @@ msgstr "Différents sur"
 msgid "All matches are at least a match on form."
 msgstr "Toutes les correspondances correspondent au moins sur la forme."
 
-#: app/templates/main/tokens_similar_to_token.html:43
+#: app/templates/main/tokens_similar_to_token.html:42
+msgid "Filter this form by context"
+msgstr "Filtrer cette forme selon son contexte"
+
+#: app/templates/main/tokens_similar_to_token.html:44
 msgid "Original token"
 msgstr "Token d'origine"
 
-#: app/templates/main/tokens_similar_to_token.html:66
+#: app/templates/main/tokens_similar_to_token.html:67
 msgid "Similar matching"
 msgstr "Correspondances similaires"
+
+#: app/utils/flashes.py:11
+#, python-format
+msgid "Duplicated lemmas were added only once: %(lemmas)s"
+msgstr "Les lemmes en double n’ont été ajoutés qu’une fois : %(lemmas)s"
 
 #~ msgid "Change the filters for Control List"
 #~ msgstr "Modifier les filtres de la liste de contrôle"
@@ -2779,4 +2959,7 @@ msgstr "Correspondances similaires"
 #~ " la liste de contrôle, et le "
 #~ "tableau d'annotation permet d'éditer chaque"
 #~ " partie comme un sous-token."
+
+#~ msgid "One lemma per line"
+#~ msgstr "Un lemme par ligne"
 

@@ -36,7 +36,18 @@
         {% endif -%}
         {% if current_user.is_admin() and control_list.str_public != 'public' %}
             <h2>{{ _('DANGER ZONE') }}</h2>
-            <p><a class="btn btn-danger" href="{{url_for('.go_public', control_list_id=control_list.id)}}">{{ _('Make public') }}</a></p>
+            <form method="post" action="{{url_for('.go_public', control_list_id=control_list.id)}}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <p><button type="submit" class="btn btn-danger go-public">{{ _('Make public') }}</button></p>
+            </form>
+        {%  endif %}
+        {% if current_user.is_admin() and control_list.str_public != 'private' %}
+            <h2>{{ _('Make private') }}</h2>
+            <p class="text-muted">{{ _('The list will no longer be offered to new users. Those who already use it keep their access.') }}</p>
+            <form method="post" action="{{url_for('.go_private', control_list_id=control_list.id)}}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning" id="go-private">{{ _('Make private') }}</button>
+            </form>
         {%  endif %}
     </div>
 {% endblock %}

@@ -52,6 +52,8 @@ class TestTokenSimilarToTokenCorrect(TokenEditBase):
         similar_elem.click()
         self.page.wait_for_load_state("networkidle")
         assert len(self.get_main_table_annotation_rows()) == 2, "There are two similar POS to edit"
+        assert self.page.locator(".srt-apply-btn").is_disabled(), "Nothing is selected by default"
+        self.page.get_by_text("Select all").click()
         self.page.locator(".srt-apply-btn").click()
         try:
             self.wait_until_count(".at-table .at-row", 0)

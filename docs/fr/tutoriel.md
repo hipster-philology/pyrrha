@@ -168,6 +168,10 @@ L’interface affiche un tableau à 9 colonnes, dont 3 sont éditables :
 
 ![correct POS](../img/correct_POS.gif)
 
+Les valeurs déjà absentes des listes sont signalées en rouge dès l’affichage de la page. Le bouton `+` propose de les ajouter au dictionnaire personnel du corpus sans les modifier ; l’ajout doit être confirmé dans la fenêtre qui s’ouvre.
+
+**Corriger plusieurs lignes à la fois.** Cocher les lignes (majuscule + clic pour sélectionner un intervalle), renseigner le lemme, la POS et/ou la morphologie dans la barre qui apparaît, puis cliquer sur `Apply to selected`. Un champ vide reste inchangé ; si une valeur est refusée, aucune ligne n’est modifiée. La sélection se limite à la page affichée.
+
 Si nécessaire (définition d’un nouveau lemme par ex.), il est possible de [modifier les listes de contrôle](#control_lists_update).
 
 
@@ -190,6 +194,8 @@ Si nécessaire (définition d’un nouveau lemme par ex.), il est possible de [m
 
 ![batch correction](../img/batch_correction.gif)
 
+Après la correction d’un lemme, un second bandeau propose tous les tokens ayant l’ancien lemme, quelle que soit leur forme : seul le lemme est alors modifié. Aucun token n’est sélectionné par défaut.
+
 ---
 ### 3.4. Corriger par lots grâce aux filtres de recherche
 `Quick links > Search tokens`
@@ -200,7 +206,9 @@ Si nécessaire (définition d’un nouveau lemme par ex.), il est possible de [m
   * et/ou leur POS (`POS`) ;
   * et/ou leur étiquette morpho-syntaxique (`Morph`).
   * NB. les expressions régulières (Regex) sont autorisées.
-1. Corriger par lots.
+  * Dans le champ de morphologie, `|` ne signifie « ou » que s’il est entouré d’espaces (`Mood=Sub|Number=Sing` est une seule valeur).
+1. Éventuellement, filtrer selon le contexte : un token placé avant et/ou après, à 5 tokens au plus, doit correspondre aux critères (forme, lemme, POS, morphologie).
+1. Corriger par lots en cochant les lignes (voir 3.2).
 
 
 ---
@@ -216,9 +224,11 @@ Ce raccourci permet de lister les tokens dont l’étiquetage n’est pas valid�
 1. Corriger par lot ou modifier la liste de contrôle.
 
 ---
-### 3.6. Annuler la dernière correction
+### 3.6. Revenir sur une correction
 
-`Quick links > Last corrected tokens`
+Il n’y a pas de bouton d’annulation. Le menu `History` liste les corrections avec les anciennes et les nouvelles valeurs : pour annuler une correction, saisissez à nouveau l’ancienne valeur.
+
+Le bouton `Go to bookmark` ramène à la ligne marquée d’un marque-page.
 
 
 ---
@@ -240,6 +250,10 @@ Pour suivre les modifications apportées au texte annoté, cliquer sur `Quick li
 ---
 ## <a name="control_lists_update"></a>4. Modifier les listes de contrôle
 `Quick links > Control Lists`
+
+#### Formats
+* **Lemmes** : un par ligne, éventuellement suivi d’une tabulation et d’une glose, affichée dans les suggestions (`pesar2<TAB>peser (verbe)`).
+* **Morphologie** : TSV avec les colonnes `label`, `readable` et, facultativement, `POS`. Cette dernière liste, séparées par des espaces, les POS avec lesquelles la valeur peut être employée ; vide, la valeur est valable pour toutes.
 
 #### Utilisation des listes partagées (`public list`)
 Les modifications sur ces listes sont soumises à modération.

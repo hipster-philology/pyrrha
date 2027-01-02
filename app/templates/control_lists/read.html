@@ -3,17 +3,19 @@
 {% block page_title %}{{ _('Control List') }} {{control_list.name}}{% endblock %}
 
 {% block content %}
+{% set with_pos = readable and allowed_values|selectattr('pos')|list %}
 <h1>{{control_list.name}}</h1>
 <h2>{{ _('Allowed values for') }} {{allowed_type}}</h2>
 {% if allowed_values %}
 <table class="table table-sm small">
-    <thead><tr><th>{{ _('Label') }}</th>{% if readable %}<th>{{ _('Readable') }}</th>{% endif %}</tr></thead>
+    <thead><tr><th>{{ _('Label') }}</th>{% if readable %}<th>{{ _('Readable') }}</th>{% endif %}{% if with_pos %}<th>POS</th>{% endif %}</tr></thead>
     <tbody>
         {%  if readable %}
             {%- for token in allowed_values %}
             <tr class="allowed">
                 <td class="label">{{token.label}}</td>
                 <td class="readable">{{token.readable}}</td>
+                {% if with_pos %}<td class="pos">{{token.pos or ''}}</td>{% endif %}
             </tr>
             {% endfor -%}
         {% else %}

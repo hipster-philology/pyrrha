@@ -111,3 +111,21 @@ class TestGloss(TestModels):
             lemma="mot1", POS="VER", morph="sg", gloss="word"
         )
         self.assertNotIn("gloss", record.changed)
+
+    def test_update_keeps_gloss_when_not_given(self):
+        """Omitting gloss leaves it untouched."""
+        self.load()
+        token, _ = WordToken.update(
+            user_id=1, corpus_id=1, token_id=2, lemma="mot1", POS="VER", morph="sg"
+        )
+        self.assertEqual(token.gloss, "word")
+
+    def test_batch_correction_keeps_gloss(self):
+        """Applying a recorded change to other tokens does not erase their gloss."""
+        self.load()
+        _, record = WordToken.update(
+            user_id=1, corpus_id=1, token_id=1, lemma="mot1", POS="VER", morph="sg", gloss=None
+        )
+        record.apply_changes_to(user_id=1, token_ids=[2])
+        token = self.db.session.get(WordToken, 2)
+        self.assertEqual((token.POS, token.gloss), ("VER", "word"))

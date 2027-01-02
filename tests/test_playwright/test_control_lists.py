@@ -28,6 +28,17 @@ class TestUpdateControlList(Helpers):
         dropdown.get_by_role("link", name=control_lists).click()
         self.page.wait_for_load_state("networkidle")
 
+    def post_to(self, url):
+        """ Send a POST the page has no button for, with its CSRF token """
+        with self.page.expect_navigation():
+            self.page.evaluate(
+                "url => { const form = document.createElement('form'); form.method = 'post';"
+                " form.action = url;"
+                " form.innerHTML = '<input type=hidden name=csrf_token>';"
+                " form.firstChild.value = document.querySelector('meta[name=csrf-token]').content;"
+                " document.body.appendChild(form); form.submit(); }", url
+            )
+
     def test_action_as_owner(self):
         foor_bar = self.add_user("foo", "bar", False)
         self.addControlLists(
@@ -78,7 +89,7 @@ class TestUpdateControlList(Helpers):
             == "This list is already public or submitted."
         )
 
-        self.page.goto(self.url_for("control_lists_bp.go_public", control_list_id=1))
+        self.post_to(self.url_for("control_lists_bp.go_public", control_list_id=1))
         self.page.wait_for_load_state("networkidle")
         assert (
             self.page.locator(".alert.alert-danger").text_content().strip()
@@ -133,8 +144,9 @@ class TestUpdateControlList(Helpers):
 
         links = self.page.locator("#right-column").locator("a").all()
         assert sorted([link.text_content().strip() for link in links]) == sorted(
-            ["Make public", "Rewrite Lemma List", "Rewrite POS List", "Rewrite Morphology List"]
+            ["Rewrite Lemma List", "Rewrite POS List", "Rewrite Morphology List"]
         )
+        assert self.page.locator("#right-column button.go-public").text_content().strip() == "Make public"
 
         links = self.page.locator("#left-menu").locator("a").all()
         assert sorted([link.text_content().strip() for link in links]) == sorted([
@@ -160,12 +172,12 @@ class TestUpdateControlList(Helpers):
         )
 
         self.go_to_control_lists_management("Wauchier")
-        self.page.get_by_role("link", name="Make public", exact=False).click()
+        self.page.locator("button.go-public").click()
         self.page.wait_for_load_state("networkidle")
         assert self.page.locator(".alert.alert-success").text_content().strip() == "This list is now public."
         assert self.page.locator("a").filter(has_text="Make public").count() == 0
 
-        self.page.goto(self.url_for("control_lists_bp.go_public", control_list_id=1))
+        self.post_to(self.url_for("control_lists_bp.go_public", control_list_id=1))
         self.page.wait_for_load_state("networkidle")
         assert (
             self.page.locator(".alert.alert-warning").text_content().strip() == "This list is already public."
@@ -224,7 +236,7 @@ class TestUpdateControlList(Helpers):
             == "You are not an owner of the list."
         )
 
-        self.page.goto(self.url_for("control_lists_bp.go_public", control_list_id=1))
+        self.post_to(self.url_for("control_lists_bp.go_public", control_list_id=1))
         self.page.wait_for_load_state("networkidle")
         assert (
             self.page.locator(".alert.alert-danger").text_content().strip()

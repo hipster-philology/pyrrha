@@ -1,6 +1,6 @@
 from flask import render_template
 from flask_mail import Message
-from smtplib import SMTPDataError
+from smtplib import SMTPException
 from threading import Thread
 
 from app import mail
@@ -14,8 +14,8 @@ def _async(app, msg):
     with app.app_context():
         try:
             mail.send(msg)
-        except SMTPDataError as e:
-            logger.warning(str(e))
+        except (SMTPException, OSError) as e:
+            logger.error("The email %r could not be sent: %s", msg.subject, e)
 
 
 def send_email_async(app, recipient, subject, template, bcc=None, mailTriggerStatus=False, **kwargs):

@@ -1,3 +1,4 @@
+import os
 import threading
 
 import flask_login
@@ -9,7 +10,8 @@ from app import create_app, db
 from app.models import Role, User
 from tests.conftest import teardown_db
 
-PORT = 8943
+# One live server per pytest-xdist worker ("gw0", "gw1"…), each on its own port
+PORT = 8943 + int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:])
 
 
 class _AuthenticatedUser(flask_login.UserMixin):

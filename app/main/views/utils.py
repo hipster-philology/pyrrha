@@ -4,7 +4,8 @@ from flask_login import current_user
 from functools import wraps
 
 
-from ...models import Corpus, ControlLists
+from app import db
+from ...models import Corpus, ControlLists, ControlListsUser, CorpusUser
 
 
 def requires_corpus_access(corpus_id_key):
@@ -69,3 +70,20 @@ def request_wants_json():
     return best == 'application/json' and \
         request.accept_mimetypes[best] > \
         request.accept_mimetypes['text/html']
+
+
+def revoke_unused_access(control_list_id: int, user_id: int, corpus_id: int):
+    """ Remove a user's access to a control list that was only needed for the given corpus
+
+    Owners of the list keep it, as do users of another corpus based on it. Does not commit.
+    """
+    link = ControlListsUser.query.filter_by(control_lists_id=control_list_id, user_id=user_id).one_or_none()
+    if not link or link.is_owner:
+        return
+    elsewhere = Corpus.query.join(CorpusUser, CorpusUser.corpus_id == Corpus.id).filter(
+        CorpusUser.user_id == user_id,
+        Corpus.control_lists_id == control_list_id,
+        Corpus.id != corpus_id
+    )
+    if elsewhere.first() is None:
+        db.session.delete(link)

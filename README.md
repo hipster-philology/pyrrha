@@ -63,7 +63,7 @@ python manage.py --config dev db-create
 Pyrrha does not ship any instance-specific deployment settings: keep them outside of the checkout so that `git pull --ff-only` never conflicts.
 
 - WSGI entry point: `wsgi.py` (`gunicorn wsgi:app`). The config name defaults to `prod`; override it with `PYRRHA_CONFIG`.
-- Secrets and mail settings come from environment variables (`SECRET_KEY`, `PROD_DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USE_SSL`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`).
+- Secrets and mail settings come from environment variables (`SECRET_KEY`, `PROD_DATABASE_URL`, `PYRRHA_TRUSTED_HOSTS`, `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USE_SSL`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`).
 - Lemmatizer services are read from, in order: `$PYRRHA_LEMMATIZERS_FILE`, `instance/lemmatizers.json` (git-ignored), then the bundled `app/lemmatizers_default.json`. The file is a JSON list of objects with the fields `title`, `uri`, `provider`, `bibtex`, `apa` and optionally `ui`.
 - Instance-specific branding: `$PYRRHA_CUSTOM_DIR` (default `instance/custom`) may contain `templates/` (overrides any built-in template) and `static/` (served at `/custom-static/`; `custom.css` is linked on every page).
 - Logs: set `LOG_FILE` / `LOG_LEVEL`.
@@ -122,9 +122,10 @@ All commands are run via `manage.py`. Pass `--config <name>` to select the
 environment — `dev` (default), `prod`, or `test`.
 
 The `prod` environment refuses to start unless the `SECRET_KEY` environment
-variable is set to a random secret. Also set `ADMIN_PASSWORD`, and change the
-password of the default administrator account (`ppa-admin@ppa.fr`) after the
-first login. In `prod`, session and remember-me cookies are `Secure`,
+variable is set to a random secret, and `PYRRHA_TRUSTED_HOSTS` lists the host
+names of the site (e.g. `pyrrha.example.org`). `db-create` creates the
+administrator account (`ADMIN_EMAIL`, default `ppa-admin@ppa.fr`) with
+`ADMIN_PASSWORD`; if that is unset, `prod` generates a password and prints it once. In `prod`, session and remember-me cookies are `Secure`,
 `HttpOnly` and `SameSite=Lax`, so the site must be served over HTTPS.
 
 ```
@@ -198,6 +199,8 @@ python manage.py edit-user someone@example.com --confirm-mail --role Administrat
 
 # Confirm email only
 python manage.py edit-user someone@example.com --confirm-mail
+# Forgotten password, without e-mails: asks for the new one
+python manage.py edit-user someone@example.com --password
 ```
 
 ## How to contribute

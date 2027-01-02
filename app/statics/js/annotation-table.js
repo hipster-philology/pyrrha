@@ -14,10 +14,10 @@
   const CACHE_MAX  = 300;
   const _allowedCache = { lemma: new Map(), POS: new Map(), morph: new Map(), default: new Map() };
 
-  function cachedAllowed(baseUrl, type, query) {
+  function cachedAllowed(baseUrl, type, query, pos) {
     const store    = _allowedCache[type] ?? _allowedCache.default;
     const now      = Date.now();
-    const cacheKey = `${baseUrl}\x00${query}`;
+    const cacheKey = `${baseUrl}\x00${query}\x00${pos}`;
     const entry    = store.get(cacheKey);
     if (entry && now - entry.ts < CACHE_TTL) {
       // Move to end of Map so LRU eviction keeps frequently-used entries alive
@@ -29,7 +29,7 @@
     const promise = fetch(baseUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-      body: JSON.stringify({ form: query }),
+      body: JSON.stringify({ form: query, pos }),
     }).then(r => r.json()).then(d => Array.isArray(d) ? d : []).catch(() => []);
     store.set(cacheKey, { promise, ts: now });
     return promise;
@@ -37,7 +37,8 @@
 
   // ── Autocomplete fetch ───────────────────────────────────────────────────────
 
-  async function fetchSuggestions(urls, type, query) {
+  // pos: the POS of the token, so that only compatible morphologies are suggested
+  async function fetchSuggestions(urls, type, query, pos = '') {
     if (!urls) return [];
     const q        = (query || '').toLowerCase();
     const postOpts = {
@@ -47,7 +48,7 @@
     };
     const safeJson = p => p.then(r => r.json()).then(d => Array.isArray(d) ? d : []).catch(() => []);
     const [allowed, custom] = await Promise.all([
-      urls.allowed ? cachedAllowed(urls.allowed, type, q) : Promise.resolve([]),
+      urls.allowed ? cachedAllowed(urls.allowed, type, q, type === 'morph' ? pos : '') : Promise.resolve([]),
       urls.custom  ? safeJson(fetch(urls.custom, postOpts))  : Promise.resolve([]),
     ]);
     // Normalize to {value, label} regardless of API shape (plain string or object)
@@ -72,6 +73,8 @@
     props: {
       label: String,
       fieldKey: String,
+      flagged: Boolean,           // the value, as loaded, is not in the control list
+      pos: { type: String, default: '' },   // morph fields: POS of the token
       modelValue: { type: String, default: '' },
       savedValue: { type: String, default: '' },
       autocompleteUrls: Object,
@@ -97,6 +100,7 @@
       // Close when clicking outside — commit any typed query first so Save button click doesn't lose it
       function onDocClick(e) {
         if (root.value && !root.value.contains(e.target)) {
+          confirming.value = false;
           if (open.value && query.value.trim()) emit('update:modelValue', query.value.trim());
           close();
         }
@@ -129,13 +133,14 @@
 
       // Called when the autocomplete input receives focus
       function onInputFocus() {
+        confirming.value = false;
         open.value = true;
         query.value = props.modelValue ?? '';
         activeIndex.value = -1;
         suggestions.value = [];
         if (props.autocompleteUrls) {
           loading.value = true;
-          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value).then(s => {
+          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value, props.pos).then(s => {
             suggestions.value = s;
             loading.value = false;
           });
@@ -157,7 +162,7 @@
         clearTimeout(debounce);
         debounce = setTimeout(() => {
           loading.value = true;
-          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value).then(s => {
+          fetchSuggestions(props.autocompleteUrls, props.fieldType, query.value, props.pos).then(s => {
             suggestions.value = s;
             loading.value = false;
           });
@@ -254,6 +259,24 @@
 
       const filteredSuggestions = computed(() => suggestions.value);
 
+      const showFlag = computed(() => props.flagged && !props.invalid && !addedToDict.value
+        && !!props.modelValue && !isDirty.value);
+
+      // Adding a flagged value takes two steps: "+" only opens the confirmation
+      const confirming = ref(false);
+      const cancelRef  = ref(null);
+      function askToAdd() {
+        close();
+        confirming.value = true;
+        nextTick(() => cancelRef.value?.focus());   // a stray Enter adds nothing
+      }
+      function cancelAdd() { confirming.value = false; }
+      async function confirmAdd() {
+        await addToDict();
+        confirming.value = false;
+      }
+      watch(showFlag, flag => { if (!flag) cancelAdd(); });
+
       const hasCustomEntry = computed(() =>
         query.value.trim() && !suggestions.value.some(item => item.value === query.value.trim())
       );
@@ -261,7 +284,8 @@
       watch(() => props.modelValue, () => { addedToDict.value = false; });
 
       return {
-        open, query, loading, activeIndex,
+        open, query, loading, activeIndex, showFlag,
+        confirming, cancelRef, askToAdd, cancelAdd, confirmAdd,
         addingToDict, addedToDict,
         root, inputRef, glossRef, ddListRef,
         isDirty, filteredSuggestions, hasCustomEntry,
@@ -289,13 +313,17 @@
         <template v-else>
           <div :class="['anno-field-label',
             isDirty && !invalid && 'anno-field-label--dirty',
-            invalid && !addedToDict && 'anno-field-label--invalid']">{{ label }}</div>
+            (invalid && !addedToDict || showFlag) && 'anno-field-label--invalid']">{{ label }}<button
+              v-if="showFlag && customDictUrl" type="button" class="anno-dict-add" tabindex="-1"
+              title="Not in the list: add it to the custom dictionary" aria-haspopup="dialog"
+              @click="askToAdd">+</button></div>
           <input
             ref="inputRef"
             :class="['anno-field-input',
               open && 'open',
               isDirty && !invalid && 'dirty',
-              invalid && !addedToDict && 'invalid']"
+              (invalid && !addedToDict || showFlag) && 'invalid']"
+            :title="showFlag ? 'Not in the ' + label + ' list' : null"
             :value="open ? query : (modelValue || '')"
             :placeholder="open ? (modelValue || '—') : '—'"
             @focus="onInputFocus"
@@ -303,6 +331,18 @@
             @keydown="onInputKeydown"
             autocomplete="off" spellcheck="false"
           />
+
+          <!-- Confirmation before adding a value which was already on the token -->
+          <div v-if="confirming" class="anno-confirm" role="dialog" aria-label="Add to custom dictionary"
+               @keydown.esc.stop.prevent="cancelAdd">
+            <p>Add <code>{{ modelValue }}</code> to the <strong>{{ label }}</strong> custom dictionary of this corpus?</p>
+            <div class="anno-confirm-actions">
+              <button ref="cancelRef" type="button" class="anno-confirm-cancel" @click="cancelAdd">Cancel</button>
+              <button type="button" class="anno-confirm-add" :disabled="addingToDict" @click="confirmAdd">
+                {{ addingToDict ? 'Adding…' : 'Add to dictionary' }}
+              </button>
+            </div>
+          </div>
 
           <!-- Invalid popdown -->
           <div v-if="invalid && !addedToDict && !open" class="field-error-popdown">
@@ -374,6 +414,7 @@
       minRows: { type: Number, default: 1 },
       urls: Object,
       invalidFields: { type: Object, default: () => ({}) },
+      flaggedFields: { type: Object, default: () => ({}) },
     },
     emits: ['update:values', 'collapse', 'tab-row-next', 'tab-row-prev', 'save', 'dict-added'],
     setup(props, { emit, expose }) {
@@ -384,6 +425,7 @@
       const rows = ref(withKeys(ST.buildRows(current(), props.seps, props.columns, props.minRows)));
       const cells = {};           // `${rowKey}:${col}` -> AnnotationField instance
       const badParts = reactive({ lemma: [], POS: [], morph: [] });
+      const flaggedParts = reactive({ lemma: [], POS: [], morph: [] });
 
       // Values changed from outside (save response, reset): rebuild, unless rows already say the same thing
       watch(() => [props.lemma, props.POS, props.morph], () => {
@@ -430,19 +472,27 @@
       }
 
       // ── Validation: the server flags a whole column; find which parts are the unknown ones ──
-      async function locateInvalid(col) {
+      async function locateInvalid(col, target = badParts) {
         const urls = props.urls.autocomplete?.[col];
         const type = col === 'morph' ? 'morph' : 'text';
         const bad = [];
         await Promise.all(rows.value.map(async (row, i) => {
           const part = (row[col] || '').trim();
           if (!part) return;
-          const found = await fetchSuggestions(urls, type, part);
+          const found = await fetchSuggestions(urls, type, part, col === 'morph' ? row.POS : '');
           if (!found.some(item => item.value === part)) bad.push(i);
         }));
         // Nothing individually unknown (e.g. the whole value was rejected): flag every filled part
-        badParts[col] = bad.length ? bad : rows.value.map((r, i) => (r[col] ? i : -1)).filter(i => i >= 0);
+        target[col] = bad.length ? bad : rows.value.map((r, i) => (r[col] ? i : -1)).filter(i => i >= 0);
       }
+
+      // Values already unallowed when the page was loaded
+      watch(() => props.flaggedFields, flagged => {
+        props.columns.forEach(col => {
+          if (flagged[col.toLowerCase()]) locateInvalid(col, flaggedParts);
+          else flaggedParts[col] = [];
+        });
+      }, { deep: true, immediate: true });
 
       watch(() => props.invalidFields, inv => {
         props.columns.forEach(col => {
@@ -453,10 +503,13 @@
 
       function isBad(i, col) { return badParts[col].includes(i); }
 
+      function isFlagged(i, col) { return flaggedParts[col].includes(i); }
+
       function onPartDictAdded(i, col) {
-        const idx = badParts[col].indexOf(i);
-        if (idx >= 0) badParts[col].splice(idx, 1);
-        if (badParts[col].length === 0) emit('dict-added', col);
+        const parts = badParts[col].includes(i) ? badParts : flaggedParts;
+        const idx = parts[col].indexOf(i);
+        if (idx >= 0) parts[col].splice(idx, 1);
+        if (parts[col].length === 0) emit('dict-added', col);
       }
 
       const mismatch = computed(() => {
@@ -482,7 +535,7 @@
 
       return {
         rows, labels, mismatch, setCell, savedPart, addRow, removeRow, moveRow,
-        isBad, onPartDictAdded, onTab, setCellRef,
+        isBad, isFlagged, onPartDictAdded, onTab, setCellRef,
       };
     },
     template: `
@@ -499,6 +552,8 @@
               :autocomplete-urls="urls.autocomplete?.[col]"
               :field-type="col === 'morph' ? 'morph' : 'text'"
               :invalid="isBad(i, col)"
+              :flagged="isFlagged(i, col)"
+              :pos="col === 'morph' ? row.POS : ''"
               :custom-dict-url="urls.custom_dict"
               @update:modelValue="v => setCell(row, col, v)"
               @dict-added="onPartDictAdded(i, col)"
@@ -528,6 +583,83 @@
     `,
   };
 
+  // ── BulkBar ──────────────────────────────────────────────────────────────────
+  // Give the same values to every selected token. An empty field leaves that column as it is.
+
+  const BulkBar = {
+    name: 'BulkBar',
+    components: { AnnotationField },
+    props: { selected: Array, visibleColumns: Array, urls: Object },
+    emits: ['applied', 'clear'],
+    setup(props, { emit }) {
+      const labels  = { lemma: 'Lemma', POS: 'POS', morph: 'Morph' };
+      const columns = ['lemma', 'POS', 'morph'].filter(k => props.visibleColumns.includes(k));
+      const values  = reactive({ lemma: '', POS: '', morph: '' });
+      const applying = ref(false);
+      const status   = ref(null);     // { ok, message }
+      const invalid  = ref({});
+      const fields = {};
+      const setField = col => el => { if (el) fields[col] = el; else delete fields[col]; };
+
+      function focusNext(col, delta) { fields[columns[columns.indexOf(col) + delta]]?.focus(); }
+      function setValue(col, value) { values[col] = value ?? ''; invalid.value = {}; status.value = null; }
+
+      async function apply() {
+        Object.values(fields).forEach(f => f.flush());
+        await nextTick();
+        const filled = Object.fromEntries(columns.filter(c => values[c]).map(c => [c, values[c]]));
+        if (!Object.keys(filled).length) {
+          status.value = { ok: false, message: 'Fill at least one field' };
+          return;
+        }
+        applying.value = true;
+        status.value = null;
+        invalid.value = {};
+        try {
+          const resp = await fetch(props.urls.bulk, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+            body: JSON.stringify({ token_ids: props.selected, ...filled }),
+          });
+          const data = await resp.json();
+          if (resp.ok) {
+            const n = data.tokens.length;
+            status.value = { ok: true, message: `${n} token${n > 1 ? 's' : ''} updated` };
+            emit('applied', data.tokens);
+          } else {
+            invalid.value = Object.fromEntries(
+              Object.entries(data.details || {}).filter(([, valid]) => !valid).map(([col]) => [col, true]));
+            status.value = { ok: false, message: data.message || 'Error' };
+          }
+        } catch (_) {
+          status.value = { ok: false, message: 'Network error' };
+        } finally {
+          applying.value = false;
+        }
+      }
+
+      return { labels, columns, values, applying, status, invalid, setField, focusNext, setValue, apply };
+    },
+    template: `
+      <div class="at-bulk">
+        <span class="at-bulk-count">{{ selected.length }} selected</span>
+        <div class="at-bulk-fields">
+          <AnnotationField v-for="col in columns" :key="col" :ref="setField(col)"
+            :label="labels[col]" :field-key="col" :field-type="col === 'morph' ? 'morph' : 'text'"
+            :model-value="values[col]" saved-value="" :invalid="!!invalid[col]"
+            :autocomplete-urls="urls.autocomplete?.[col]" :pos="col === 'morph' ? values.POS : ''"
+            @update:modelValue="v => setValue(col, v)"
+            @tab-next="focusNext(col, 1)" @tab-prev="focusNext(col, -1)" @save="apply" />
+        </div>
+        <button type="button" class="save-btn at-bulk-apply" :disabled="applying || !selected.length" @click="apply">
+          {{ applying ? 'Applying…' : 'Apply to selected' }}
+        </button>
+        <button type="button" class="at-bulk-clear" @click="$emit('clear')">Clear selection</button>
+        <span v-if="status" :class="['at-bulk-status', status.ok ? 'at-bulk-status--ok' : 'at-bulk-status--err']">{{ status.message }}</span>
+      </div>
+    `,
+  };
+
   // ── TokenRow ─────────────────────────────────────────────────────────────────
 
   const TokenRow = {
@@ -539,8 +671,9 @@
       urls: Object,
       page: Number,
       isBookmarked: Boolean,
+      selected: Boolean,
     },
-    emits: ['tab-row-next', 'tab-row-prev'],
+    emits: ['tab-row-next', 'tab-row-prev', 'toggle-select'],
     setup(props, { emit: rowEmit, expose }) {
       const state = reactive({
         lemma: props.token.lemma ?? '',
@@ -551,11 +684,13 @@
         similarLink: props.token.similar_link ?? null,
         similarRecordLink: null,   // set only from save response → tokens_similar_to_record
         similarRecordCount: 0,
+        similarLemma: null,        // { count, lemma, link }, set from the save response
         changed: props.token.changed ?? false,
         saving: false,
         saveStatus: null,
         saveMessage: '',
         invalidFields: {},
+        flaggedFields: Object.fromEntries((props.token.unallowed || []).map(c => [c.toLowerCase(), true])),
         needs_review: props.token.needs_review ?? false,
         review_comment: props.token.review_comment ?? '',
         split: false,        // sub-token editor shown
@@ -592,7 +727,7 @@
         const known = await Promise.all(cols.map(async c => {
           const ac = props.urls.autocomplete?.[c];
           if (!ac?.controlled) return false;
-          const items = await fetchSuggestions(ac, c === 'morph' ? 'morph' : 'text', state[c]);
+          const items = await fetchSuggestions(ac, c === 'morph' ? 'morph' : 'text', state[c], state.POS);
           return items.some(item => item.value === state[c]);
         }));
         return !known.every(Boolean);
@@ -705,6 +840,7 @@
         state.invalidFields = {};
         state.similarRecordLink = null;
         state.similarRecordCount = 0;
+        state.similarLemma = null;
         const body = new FormData();
         if (hasLemma.value)  body.append('lemma', state.lemma);
         if (hasPOS.value)    body.append('POS',   state.POS);
@@ -726,6 +862,7 @@
                 state.similarRecordCount = data.similar.count;
               }
             }
+            state.similarLemma = data.similar_lemma ?? null;
             if (data.token) {
               state.lemma = data.token.lemma ?? '';
               state.POS   = data.token.POS   ?? '';
@@ -734,6 +871,7 @@
             }
             saved.lemma = state.lemma; saved.POS = state.POS;
             saved.morph = state.morph; saved.gloss = state.gloss;
+            state.flaggedFields = {};   // a successful save means every value is allowed
           } else if (resp.status === 403 && data.details) {
             state.saveStatus = 'error';
             state.saveMessage = data.message || 'Invalid value';
@@ -757,8 +895,15 @@
       }
 
       function onDictAdded(field) {
+        const key = field.toLowerCase();
+        if (state.flaggedFields[key]) {
+          const flagged = { ...state.flaggedFields };
+          delete flagged[key];
+          state.flaggedFields = flagged;
+          if (!state.invalidFields[key]) return;   // nothing was being saved
+        }
         const inv = { ...state.invalidFields };
-        delete inv[field.toLowerCase()];
+        delete inv[key];
         state.invalidFields = inv;
         if (Object.keys(state.invalidFields).length === 0) save();
       }
@@ -798,6 +943,9 @@
 
         <!-- Col 1: ID spans 2 rows -->
         <div class="at-cell at-cell--id">
+          <input type="checkbox" class="at-select" :checked="selected" title="Select (shift-click for a range)"
+                 :aria-label="'Select token ' + token.order_id"
+                 @click="$emit('toggle-select', $event.shiftKey, $event.target.checked)" tabindex="-1" />
           <a :href="urls.corpus_base_url ? urls.corpus_base_url + '?page=' + Math.ceil(token.order_id / urls.corpus_per_page) + '#tok' + token.order_id : '#tok' + token.order_id" :id="'tok' + token.order_id" class="at-order-id" tabindex="-1">{{ token.token_reference ?? token.order_id }}</a>
           <button :class="['at-review-toggle', state.needs_review && 'at-review-toggle--active']"
                   :title="state.needs_review ? (state.review_comment || 'Flagged for review') : 'Mark for review'"
@@ -828,7 +976,7 @@
             ref="refSub"
             :lemma="state.lemma" :POS="state.POS" :morph="state.morph"
             :saved="saved" :seps="subSeps" :columns="subColumns" :min-rows="state.splitMin"
-            :urls="urls" :invalid-fields="state.invalidFields"
+            :urls="urls" :invalid-fields="state.invalidFields" :flagged-fields="state.flaggedFields"
             @update:values="onSubValues" @collapse="onSubCollapse"
             @dict-added="onDictAdded" @save="save"
             @tab-row-next="onSubTabNext" @tab-row-prev="$emit('tab-row-prev')"
@@ -844,6 +992,7 @@
             :autocomplete-urls="acUrls.lemma" field-type="text"
             :invalid="!!state.invalidFields['lemma']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['lemma']"
             @dict-added="onDictAdded('lemma')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
@@ -853,15 +1002,17 @@
             :autocomplete-urls="acUrls.POS" field-type="text"
             :invalid="!!state.invalidFields['pos']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['pos']"
             @dict-added="onDictAdded('POS')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
             <AnnotationField v-if="hasMorph"
             ref="refMorph" label="Morph" field-key="morph"
             v-model="state.morph" :saved-value="saved.morph"
-            :autocomplete-urls="acUrls.morph" field-type="morph"
+            :autocomplete-urls="acUrls.morph" field-type="morph" :pos="state.POS"
             :invalid="!!state.invalidFields['morph']"
             :custom-dict-url="urls.custom_dict"
+            :flagged="!!state.flaggedFields['morph']"
             @dict-added="onDictAdded('morph')"
             @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
           />
@@ -879,6 +1030,7 @@
               v-model="state.lemma" :saved-value="saved.lemma"
               :autocomplete-urls="acUrls.lemma" field-type="text"
               :invalid="!!state.invalidFields['lemma']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['lemma']"
               @dict-added="onDictAdded('lemma')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />
@@ -887,14 +1039,16 @@
               v-model="state.POS" :saved-value="saved.POS"
               :autocomplete-urls="acUrls.POS" field-type="text"
               :invalid="!!state.invalidFields['pos']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['pos']"
               @dict-added="onDictAdded('POS')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />
             <AnnotationField v-if="wholeKeys.includes('morph')"
               ref="refMorph" label="Morph" field-key="morph"
               v-model="state.morph" :saved-value="saved.morph"
-              :autocomplete-urls="acUrls.morph" field-type="morph"
+              :autocomplete-urls="acUrls.morph" field-type="morph" :pos="state.POS"
               :invalid="!!state.invalidFields['morph']" :custom-dict-url="urls.custom_dict"
+              :flagged="!!state.flaggedFields['morph']"
               @dict-added="onDictAdded('morph')"
               @tab-next="onTabNext" @tab-prev="onTabPrev" @save="save"
             />
@@ -929,6 +1083,12 @@
             <path d="M8 7v5M8 5h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span>{{ state.similarRecordCount }} similar token{{ state.similarRecordCount > 1 ? 's' : '' }} share this form — click to apply the same correction</span>
+        </a>
+
+        <a v-if="state.similarLemma"
+           :id="'token_' + token.id + '_lemma_hint'"
+           :href="state.similarLemma.link" class="at-cell at-sim-hint at-sim-hint--lemma" tabindex="-1">
+          <span>{{ state.similarLemma.count }} other token{{ state.similarLemma.count > 1 ? 's have' : ' has' }} the lemma “{{ state.similarLemma.lemma }}” — click to change only the lemma</span>
         </a>
 
         <!-- Review panel — full-width row, shown when user opens the review flag form -->
@@ -1020,7 +1180,7 @@
   const config = JSON.parse(document.getElementById('pyrrha-config').textContent);
 
   createApp({
-    components: { TokenRow, Pagination },
+    components: { TokenRow, Pagination, BulkBar },
     setup() {
       const visibleColumns = config.visible_columns;
       const colLabels = { lemma: 'Lemma', POS: 'POS', morph: 'Morph', gloss: 'Gloss' };
@@ -1037,7 +1197,33 @@
       const loadError       = ref(null);
       const bookmarkTokenId = ref(null);
 
+      // ── Selection (current page only) ──
+      const selected = ref(new Set());
+      let lastToggled = null;
+      function toggleSelect(idx, shift, checked) {
+        const next = new Set(selected.value);
+        const from = shift && lastToggled !== null ? lastToggled : idx;
+        tokens.value.slice(Math.min(from, idx), Math.max(from, idx) + 1)
+          .forEach(t => checked ? next.add(t.id) : next.delete(t.id));
+        lastToggled = idx;
+        selected.value = next;
+      }
+      const allSelected = computed(() =>
+        tokens.value.length > 0 && tokens.value.every(t => selected.value.has(t.id)));
+      function toggleAll() {
+        selected.value = allSelected.value ? new Set() : new Set(tokens.value.map(t => t.id));
+      }
+      function clearSelection() { selected.value = new Set(); lastToggled = null; }
+
+      // Only the updated rows are rebuilt (new key), so other rows keep what was typed in them
+      function onBulkApplied(updated) {
+        const byId = new Map(updated.map(t => [t.id, t]));
+        tokens.value = tokens.value.map(t =>
+          byId.has(t.id) ? { ...byId.get(t.id), revision: (t.revision || 0) + 1 } : t);
+      }
+
       async function fetchPage(num) {
+        clearSelection();
         loading.value = true;
         loadError.value = null;
         const url = new URL(config.urls.data, window.location.href);
@@ -1092,17 +1278,21 @@
         tokens, page, pages, total, loading, loadError, bookmarkTokenId,
         visibleColumns, urls: config.urls, annoHeader,
         fetchPage, rowRefs, onTabRowNext, onTabRowPrev,
+        selected, toggleSelect, allSelected, toggleAll, clearSelection, onBulkApplied,
       };
     },
     template: `
       <div>
         <Pagination v-if="pages > 1 || total > 0" :page="page" :pages="pages" :total="total" :loading="loading" @goto="fetchPage" />
+        <BulkBar v-show="selected.size" :selected="[...selected]" :visible-columns="visibleColumns" :urls="urls"
+          @applied="onBulkApplied" @clear="clearSelection" />
         <div class="at-table-wrap mt-2">
           <div v-if="loading" class="at-loading">Loading…</div>
           <div v-else-if="loadError" class="at-load-error">{{ loadError }}</div>
           <template v-else>
             <div class="at-head">
-              <div class="at-th at-th--id">#</div>
+              <div class="at-th at-th--id"><input type="checkbox" class="at-select-all" :checked="allSelected"
+                @change="toggleAll" title="Select every token of this page" aria-label="Select every token of this page" /></div>
               <div class="at-th at-th--form">Form</div>
               <div class="at-th at-th--ctx">Context</div>
               <div class="at-th at-th--sim">Similar <br/>tokens</div>
@@ -1112,13 +1302,15 @@
             </div>
             <TokenRow
               v-for="(token, idx) in tokens"
-              :key="token.id"
+              :key="token.id + ':' + (token.revision || 0)"
               :ref="el => rowRefs[idx] = el"
               :token="token"
               :visible-columns="visibleColumns"
               :urls="urls"
               :page="page"
               :is-bookmarked="token.id === bookmarkTokenId"
+              :selected="selected.has(token.id)"
+              @toggle-select="(shift, checked) => toggleSelect(idx, shift, checked)"
               @tab-row-next="onTabRowNext(idx)"
               @tab-row-prev="onTabRowPrev(idx)"
             />

@@ -253,6 +253,10 @@ class ControlLists(db.Model):
             ).scalar()
         return True
 
+    def can_be_used_by(self, user) -> bool:
+        """ Whether a user may read the list and attach it to a corpus """
+        return self.public == PublicationStatus.public or bool(self.has_access(user))
+
     def is_owned_by(self, user):
         return db.session.query(literal(True)).filter(
             ControlListsUser.query.filter(
@@ -366,11 +370,13 @@ class AllowedLemma(db.Model):
     :param id: ID of the Allowed Lemma (Optional)
     :param label: Allowed Lemma Value
     :param label_uniform: Normalized value of label, which allows for plaintext search
+    :param readable: Gloss shown to annotators, to tell homographs apart
     :param corpus: ID of the corpus this AllowedLemma is related to
     """
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     label = db.Column(db.String(128), nullable=False)
     label_uniform = db.Column(db.String(128))
+    readable = db.Column(db.String(1024))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
 
     __table_args__ = (
@@ -385,38 +391,72 @@ class AllowedLemma(db.Model):
         return rv
 
     @staticmethod
+    def parse_line(line: str):
+        """ Split an input line "lemma" or "lemma<TAB>gloss"
+
+        :return: (lemma, gloss or None)
+        """
+        if "\t" not in line:
+            return line, None
+        label, gloss = line.split("\t", 1)
+        return label.strip(), gloss.strip() or None
+
+    @staticmethod
+    def duplicates(allowed_values):
+        """ Lemmas written more than once in the input, in order of appearance
+
+        :param allowed_values: Input lines, as for add_batch
+        """
+        counts = Counter(AllowedLemma.parse_line(value)[0] for value in allowed_values)
+        return [label for label, count in counts.items() if count > 1 and label.strip()]
+
+    @staticmethod
     def add_batch(allowed_values, control_lists_id, _commit=False):
         """ Add a batch of allowed values
 
-        :param allowed_values: List of dictionary with label and readable keys
+        Repeated lemmas are added once (see `duplicates` to warn about them), unless their glosses differ.
+
+        :param allowed_values: List of lemmas, each optionally followed by a tabulation and a gloss
         :param control_lists_id: Id of the Control List
         :param _commit: Force commit (Default: false)
-        :return: List of lemmas that already existed and were skipped
+        :return: List of lemmas that already existed and were skipped (a new gloss updates them instead)
         """
-        if len(allowed_values) != len(set(allowed_values)):
-            raise PyrrhaError("Following values are duplicated: " + ", ".join(
-                [
-                    lemma
-                    for lemma, cnt in Counter(allowed_values).items()
-                    if cnt > 1
-                ]
-            ))
+        parsed = [AllowedLemma.parse_line(value) for value in allowed_values]
+        parsed = [(label, gloss) for label, gloss in parsed if label.strip() or gloss]
+        orphans = [gloss for label, gloss in parsed if not label.strip()]
+        if orphans:
+            raise PyrrhaError("Following glosses have no lemma: " + ", ".join(orphans))
+        merged, conflicts = {}, []
+        for label, gloss in parsed:
+            if gloss and merged.get(label) and merged[label] != gloss:
+                conflicts.append(label)
+            merged[label] = merged.get(label) or gloss
+        if conflicts:
+            raise PyrrhaError("Following values are given with different glosses: " + ", ".join(conflicts))
+        parsed = list(merged.items())
+        labels = list(merged)
         # Skip lemmas already in the list instead of failing on the unique index
-        existing = set()
-        values = list(allowed_values)
-        for start in range(0, len(values), 500):
+        existing = {}
+        for start in range(0, len(labels), 500):
             existing.update(
-                label for (label,) in db.session.query(AllowedLemma.label).filter(
+                (allowed.label, allowed) for allowed in AllowedLemma.query.filter(
                     AllowedLemma.control_list == control_lists_id,
-                    AllowedLemma.label.in_(values[start:start + 500])
+                    AllowedLemma.label.in_(labels[start:start + 500])
                 )
             )
-        skipped = [item for item in values if item in existing]
+        skipped = []
+        for label, gloss in parsed:
+            if label in existing:
+                if gloss and existing[label].readable != gloss:
+                    existing[label].readable = gloss
+                else:
+                    skipped.append(label)
         db.session.bulk_insert_mappings(
             AllowedLemma,
             [
-                dict(label=item, control_list=control_lists_id, label_uniform=unidecode.unidecode(item))
-                for item in values if item not in existing
+                dict(label=label, readable=gloss, control_list=control_lists_id,
+                     label_uniform=unidecode.unidecode(label))
+                for label, gloss in parsed if label not in existing
             ]
         )
         if _commit:
@@ -435,10 +475,14 @@ class AllowedLemma(db.Model):
         """
         return "\n".join(
             [
-                allowed.label
+                allowed.to_line()
                 for allowed in query.order_by(AllowedLemma.id).all()
             ]
         )
+
+    def to_line(self):
+        """ The lemma as written in the input format """
+        return "{}\t{}".format(self.label, self.readable) if self.readable else self.label
 
 
 class AllowedPOS(db.Model):
@@ -497,10 +541,12 @@ class AllowedMorph(db.Model):
     :param label: Allowed Morph Value
     :param readable: Human Readable value of the label. *iei* v--1s-pi becomes Verb, 1st Singular Present Indicative
     :param control_list: ID of the ControlLists this AllowedMorph is related to
+    :param pos: Space separated POS this morphology can be used with. Empty means any POS.
     """
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     label = db.Column(db.String(1024))
     readable = db.Column(db.String(1024))
+    pos = db.Column(db.String(1024))
     control_list = db.Column(db.Integer, db.ForeignKey('control_lists.id'))
 
     __table_args__ = (db.Index('ix_allowed_morph_control_list_label', 'control_list', 'label'),)
@@ -509,21 +555,29 @@ class AllowedMorph(db.Model):
     def add_batch(allowed_values, control_lists_id, _commit=False):
         """ Add a batch of allowed values
 
-        :param allowed_values: List of dictionary with label and readable keys
+        :param allowed_values: List of dictionary with label and readable keys, and an optional POS key
         :param control_lists_id: Id of the control list
         :param _commit: Force commit (Default: false)
         """
-        db.session.bulk_insert_mappings(
-            AllowedMorph,
-            [
-                dict(
-                    label=item.get("label"),
-                    readable=item.get("readable", item["label"]),
-                    control_list=control_lists_id
-                )
-                for item in allowed_values
-            ]
-        )
+        rows = []
+        for item in allowed_values:
+            # Headers are not case sensitive
+            item = {key.strip().lower(): value for key, value in item.items() if key}
+            if not any(item.values()):
+                continue
+            if "label" not in item:
+                raise PyrrhaError('The first line must be a header with a "label" column')
+            label = item["label"]
+            if not (label or "").strip():
+                raise PyrrhaError("A morphology has no label: " + " ".join(filter(None, item.values())))
+            rows.append(dict(
+                label=label.strip(),
+                readable=item.get("readable", label.strip()),
+                # POS can be separated by spaces or commas
+                pos=" ".join(re.split(r"[\s,]+", item.get("pos") or "")).strip() or None,
+                control_list=control_lists_id
+            ))
+        db.session.bulk_insert_mappings(AllowedMorph, rows)
         if _commit:
             db.session.commit()
 
@@ -539,8 +593,11 @@ class AllowedMorph(db.Model):
         """
         csv_file = io.StringIO()
         writer = csv.writer(csv_file, dialect="excel-tab")
-        writer.writerow(["label", "readable"])
-        for morph in query.order_by(AllowedMorph.id).all():
-            writer.writerow([morph.label, morph.readable])
+        morphs = query.order_by(AllowedMorph.id).all()
+        # The POS column is only written for lists which use it
+        with_pos = any(morph.pos for morph in morphs)
+        writer.writerow(["label", "readable"] + (["POS"] if with_pos else []))
+        for morph in morphs:
+            writer.writerow([morph.label, morph.readable] + ([morph.pos or ""] if with_pos else []))
 
         return csv_file.getvalue()

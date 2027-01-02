@@ -1,4 +1,6 @@
 """Playwright tests for the 'mark for review' feature."""
+import re
+
 import pytest
 
 from app.models import WordToken
@@ -95,9 +97,10 @@ class TestTokenReview(TokenCorrectHelpers):
 
         # Toggle should return to inactive state
         from playwright.sync_api import expect
-        expect(toggle).not_to_have_class("at-review-toggle--active", timeout=5000)
+        # Patterns, as a plain string has to match the whole class attribute: it would not wait for the save
+        expect(toggle).not_to_have_class(re.compile("at-review-toggle--active"), timeout=5000)
 
-        expect(row).not_to_have_class("at-row--needs-review", timeout=5000)
+        expect(row).not_to_have_class(re.compile("at-row--needs-review"), timeout=5000)
 
         from app import db
         token = (

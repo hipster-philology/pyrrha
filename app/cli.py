@@ -48,7 +48,9 @@ def make_cli():
                   help="Confirm mail address.")
     @click.option("--role", "role", type=click.Choice(['User', 'Administrator'], case_sensitive=False), required=False,
                   help="Set role.")
-    def edit_user(user_id_or_email, is_confirmed=False, role=None):
+    @click.option("--password", "reset_password", is_flag=True,
+                  help="Set a new password (asked for, never passed on the command line).")
+    def edit_user(user_id_or_email, is_confirmed=False, role=None, reset_password=False):
         """Edits a user by id or email
         """
         with app.app_context():
@@ -65,6 +67,11 @@ def make_cli():
                     click.echo(f"User with email '{user_id_or_email}' not found.")
                     return
             
+            if reset_password:
+                user.password = click.prompt("New password", hide_input=True, confirmation_prompt=True)
+                db.session.commit()
+                click.echo("Password changed.")
+
             if is_confirmed and not user.confirmed:
                 User.query.filter(User.id == user_id).update({User.confirmed: True})
                 db.session.commit()
@@ -74,6 +81,14 @@ def make_cli():
                 if user.role_id != new_role.id:      
                     User.query.filter(User.id == user_id).update({User.role_id: new_role.id})
                     db.session.commit()
+
+    def warn_default_admin_password():
+        """ Installations created before the password was configurable may still use "admin" """
+        emails = {"ppa-admin@ppa.fr", app.config["ADMIN_EMAIL"].lower()}
+        for user in User.query.filter(User.email.in_(emails)):
+            if user.password_hash and user.verify_password("admin"):
+                click.echo(f"WARNING: {user.email} still has the default password. Change it with: "
+                           f"python manage.py --config <name> edit-user {user.email} --password", err=True)
 
     @click.command("db-create")
     def db_create():
@@ -352,6 +367,7 @@ def make_cli():
         """Apply pending Alembic migrations."""
         with app.app_context():
             flask_migrate.upgrade(revision=revision)
+            warn_default_admin_password()
 
     @click.command("db-downgrade")
     @click.option("--revision", default="-1", show_default=True,

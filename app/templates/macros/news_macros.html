@@ -1,0 +1,6 @@
+{% macro entry(item) %}
+    <article class="card mb-3 news-entry">
+        <div class="card-header"><h2 class="h5 mb-0">{{ _('Latest changes') if item.title == 'Unreleased' else item.title }}</h2></div>
+        <div class="card-body">{{ item.body }}</div>
+    </article>
+{% endmacro %}

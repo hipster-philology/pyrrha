@@ -49,6 +49,9 @@ sudo ln -s /usr/local/share/chromedriver /usr/local/bin/chromedriver
 
 To run the tests, you simply need run `nose2` at the root of the pandora-postcorrect-app folder. 
 
+To run them in parallel, one worker per CPU core, install `pytest-xdist` and run `pytest -n auto`
+(`./run_tests_psql.sh -n auto` for PostgreSQL). Each worker uses its own database and port.
+
 ## Writing a test
 
 For writing and running test, we recommend you install chromium-webdriver (`apt-get install chromium-chromedriver`). 

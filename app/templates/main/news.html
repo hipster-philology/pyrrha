@@ -1,0 +1,21 @@
+{% extends 'layouts/base.html' %}
+{% import 'macros/news_macros.html' as news_macros %}
+
+{% block page_title %}{{ _('News') }}{% endblock %}
+
+{% block content %}
+<div class="container mt-3 news">
+    <h1>{{ _('News') }}</h1>
+    {% for item in entries %}
+        {{ news_macros.entry(item) }}
+    {% else %}
+        <p class="text-muted">{{ _('Nothing to report yet.') }}</p>
+    {% endfor %}
+    {% if pages > 1 %}
+        <nav class="d-flex justify-content-between mb-4">
+            <span>{% if page > 1 %}<a href="{{ url_for('main.news', page=page - 1) }}">&larr; {{ _('Newer') }}</a>{% endif %}</span>
+            <span>{% if page < pages %}<a href="{{ url_for('main.news', page=page + 1) }}">{{ _('Older') }} &rarr;</a>{% endif %}</span>
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

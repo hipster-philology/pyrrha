@@ -8,13 +8,13 @@ from werkzeug.exceptions import BadRequest, NotFound, Forbidden
 
 
 from app.main.views.utils import render_template_with_nav_info
-from app.models import ControlLists, ControlListsUser, AllowedLemma, WordToken, User, PublicationStatus, CorpusCustomDictionary
+from app.models import Corpus, ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
 from app import db, email, csrf
 from ..utils import PyrrhaError
-from ..utils.forms import strip_or_none
-from ..utils.tsv import StringDictReader
+from ..utils.forms import strip_or_none, read_input_morph, read_input_POS
 from ..utils.response import format_api_like_reply
 from .forms import SendMailToAdmin, Rename
+from ..utils.flashes import flash_duplicated_lemmas
 
 AUTOCOMPLETE_LIMIT = 20
 
@@ -87,14 +87,19 @@ def lemma_list(control_list_id):
         form = request.get_json().get("lemmas", None)
         if not form:
             return abort(400, jsonify({"message": _("No lemma were passed.")}))
-        lemmas = list(set(form.split()))
+        # A line with a tabulation is "lemma<TAB>gloss"; other lines may hold several lemmas
+        lemmas = list({
+            lemma
+            for line in form.splitlines()
+            for lemma in ([line.strip(" \r")] if "\t" in line.rstrip() else line.split())
+        })
         try:
             skipped = AllowedLemma.add_batch(lemmas, control_list.id, _commit=True)
             if skipped:
                 return jsonify({"message": _("Data saved") + " (" + _(
                     "%(count)s already existing lemma(s) skipped", count=len(skipped)) + ")"})
             return jsonify({"message": _("Data saved")})
-        except ValueError as E:
+        except (ValueError, PyrrhaError) as E:
             db.session.rollback()
             return make_response(jsonify({"message": str(E)}), 400)
         except sqlalchemy.exc.StatementError as E:
@@ -173,6 +178,7 @@ def edit(cl_id, allowed_type, control_list):
     # In case of Post
     if request.method == "POST":
         allowed_values = request.form.get("allowed_values")
+        # The morph list is parsed below, where errors are reported
         if allowed_type == "lemma":
             allowed_values = [
                 x.replace('\r', '')
@@ -180,16 +186,14 @@ def edit(cl_id, allowed_type, control_list):
                 if len(x.replace('\r', '').strip()) > 0
             ]
         elif allowed_type == "POS":
-            allowed_values = [
-                x.replace('\r', '')
-                for x in allowed_values.split(",")
-                if len(x.replace('\r', '').strip()) > 0
-            ]
-        else:
-            allowed_values = list(StringDictReader(allowed_values))
+            allowed_values = read_input_POS(allowed_values)
         try:
+            if allowed_type == "morph":
+                allowed_values = read_input_morph(allowed_values)
             control_list.update_allowed_values(allowed_type, allowed_values)
             flash(_("Control List Updated"), category="success")
+            if allowed_type == "lemma":
+                flash_duplicated_lemmas(allowed_values)
         except PyrrhaError as exception:
             flash(_("A Pyrrha error occurred: %(error)s", error=exception), category="error")
         except:
@@ -197,16 +201,14 @@ def edit(cl_id, allowed_type, control_list):
 
     values = control_list.get_allowed_values(allowed_type=allowed_type, order_by="id")
     if allowed_type == "lemma":
-        format_message = _("This should be formatted as a list of lemma separated by new line")
-        values = "\n".join([d.label for d in values])
+        format_message = _("This should be formatted as a list of lemma separated by new line, each optionally followed by a tabulation and a gloss")
+        values = "\n".join([d.to_line() for d in values])
     elif allowed_type == "POS":
         format_message = _("This should be formatted as a list of POS separated by comma and no space")
         values = ",".join([d.label for d in values])
     else:
-        format_message = _("The TSV should at least have the header : label and could have a readable column for human")
-        values = "\n".join(
-            ["label\treadable"] + ["{}\t{}".format(d.label, d.readable) for d in values]
-        )
+        format_message = _("The TSV should at least have the header : label and could have a readable column for human, and a POS column listing, separated by spaces, the POS each value can be used with")
+        values = AllowedMorph.to_input_format(values.order_by(None)).replace("\r", "").rstrip("\n")
     return render_template_with_nav_info(
         "control_lists/edit.html",
         format_message=format_message,
@@ -214,6 +216,14 @@ def edit(cl_id, allowed_type, control_list):
         allowed_type=allowed_type,
         control_list=control_list
     )
+
+
+def _pos_candidates(control_list_id, pos):
+    """ The POS a morphology suggestion may be compatible with: the token's one, and its parts """
+    if not isinstance(pos, str) or not pos.strip():
+        return None
+    control_list = ControlLists.get_or_404(control_list_id)
+    return list({pos.strip(), *control_list.split_value(pos.strip(), "POS")})
 
 
 @control_lists_bp.route('/controls/<int:control_list_id>/api/<allowed_type>', methods=["GET", "POST"])
@@ -225,8 +235,15 @@ def search_api(control_list_id, allowed_type):
     :param control_list_id: Id of the Control List
     :param allowed_type: Type of allowed value (lemma, morph, POS)
     """
+    control_list = ControlLists.get_or_404(control_list_id)
+    # The users of a corpus need the suggestions of its list, even if they are not linked to the list itself
+    if not control_list.can_be_used_by(current_user) and not any(
+            corpus.control_lists_id == control_list_id for corpus in Corpus.for_user(current_user)
+    ):
+        abort(403)
     payload = request.get_json(silent=True)
     form = (payload.get("form") if isinstance(payload, dict) else None) or request.args.get("form") or ""
+    pos = (payload.get("pos") if isinstance(payload, dict) else None) or request.args.get("pos") or ""
     if not isinstance(form, str) or not form.strip():
         return jsonify([])
     return jsonify(
@@ -237,7 +254,8 @@ def search_api(control_list_id, allowed_type):
                 form=form,
                 group_by=True,
                 type_like=allowed_type,
-                allowed_list=True
+                allowed_list=True,
+                pos=_pos_candidates(control_list_id, pos) if allowed_type == "morph" else None
             ).limit(AUTOCOMPLETE_LIMIT)
             if result is not None
         ]
@@ -338,7 +356,7 @@ def propose_as_public(control_list_id):
     return render_template_with_nav_info('control_lists/propose_as_public.html', form=form, control_list=control_list)
 
 
-@control_lists_bp.route('/controls/<int:control_list_id>/go_public', methods=["GET"])
+@control_lists_bp.route('/controls/<int:control_list_id>/go_public', methods=["POST"])
 @login_required
 def go_public(control_list_id):
     """ This routes makes a list public
@@ -359,6 +377,21 @@ def go_public(control_list_id):
             db.session.rollback()
             flash(_("There was an error during the update."), category="error")
 
+    return redirect(url_for("control_lists_bp.get", control_list_id=control_list_id))
+
+
+@control_lists_bp.route('/controls/<int:control_list_id>/go_private', methods=["POST"])
+@login_required
+def go_private(control_list_id):
+    """ Takes a public (or submitted) list back to private. Users already linked to it keep their access.
+    """
+    control_list, is_owner = ControlLists.get_linked_or_404(control_list_id=control_list_id, user=current_user)
+    if not current_user.is_admin():
+        flash(_("You do not have the rights for this action."), category="error")
+    else:
+        control_list.public = PublicationStatus.private
+        db.session.commit()
+        flash(_('This list is now private.'), 'success')
     return redirect(url_for("control_lists_bp.get", control_list_id=control_list_id))
 
 

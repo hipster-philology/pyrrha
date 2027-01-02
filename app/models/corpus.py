@@ -30,6 +30,7 @@ from .control_lists import ControlLists, ControlListsUser, AllowedPOS, AllowedMo
 
 
 from collections import namedtuple
+from ..utils.dates import utcnow
 
 
 CorpusStatistics = namedtuple("CorpusStatistics",
@@ -41,6 +42,18 @@ CorpusStatistics = namedtuple("CorpusStatistics",
 def _truthy(value) -> bool:
     """ Reads boolean-like TSV cells (1, true, yes, y), anything else is False """
     return str(value).strip().lower() in ("1", "true", "yes", "y") if value is not None else False
+
+
+def _sorted_suggestions(query, typed, value, shown=None):
+    """ Orders autocomplete suggestions: the value which is exactly what was typed first, then
+    alphabetically and ignoring case
+
+    :param value: Column holding the suggested value
+    :param shown: Column to sort on, if not the value itself (readable version of a morphology)
+    """
+    shown = value if shown is None else shown
+    exact = db.case((func.lower(value) == (typed or "").lower(), 0), else_=1)
+    return query.order_by(exact, func.lower(shown), value)
 
 
 class CorpusUser(db.Model):
@@ -93,7 +106,7 @@ class Corpus(db.Model):
     control_lists_id = db.Column(db.Integer, db.ForeignKey('control_lists.id'), nullable=False)
     delimiter_token = db.Column(db.String(12), default=None)
     status = db.Column(db.Enum('pending', 'active', name='corpus_status'), nullable=False, default='active')
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     control_lists = db.relationship("ControlLists")
     word_token_history = db.relationship('TokenHistory', lazy='select', cascade="all, delete-orphan", passive_deletes=True)
@@ -346,11 +359,7 @@ class Corpus(db.Model):
             CorpusCustomDictionary.label == prop
         )
 
-        list_darguments = [
-            WordToken.corpus == self.id,
-            not_(allowed.exists()),
-            not_(custom_dict.exists())
-        ]
+        list_darguments = [WordToken.corpus == self.id]
 
         current_controlList = self.control_lists
         regex_liste = []
@@ -373,7 +382,12 @@ class Corpus(db.Model):
             else:
                 list_darguments.append(WordToken.lemma.op('!~')("".join(regex_liste)))
 
-        query = db.session.query(WordToken).filter(db.and_(*list_darguments))
+        if allowed_type == "morph" and "POS" in self.displayed_columns_by_name and self.has_morph_restrictions():
+            return self._unallowed_morph_by_pos(list_darguments)
+
+        query = db.session.query(WordToken).filter(
+            db.and_(*list_darguments, not_(allowed.exists()), not_(custom_dict.exists()))
+        )
 
         separator = current_controlList.separator_for(allowed_type) if current_controlList else None
         if separator:
@@ -383,7 +397,7 @@ class Corpus(db.Model):
                 row[0] for row in query.filter(prop.contains(separator, autoescape=True))
                 .with_entities(prop).distinct()
             ]
-            invalid = set(self._unknown_after_split(allowed_type, cls, candidates))
+            invalid = set(self._unknown_after_split(allowed_type, candidates))
             explained = [value for value in candidates if value not in invalid]
             if explained:
                 query = query.filter(db.or_(
@@ -393,21 +407,41 @@ class Corpus(db.Model):
 
         return query.order_by(WordToken.order_id)
 
-    def _unknown_after_split(self, allowed_type, cls, values, chunk_size=500):
-        """ From a list of values, returns the ones for which at least one sub-element is not allowed
+    def _unallowed_morph_by_pos(self, filters, chunk_size=500):
+        """ Unallowed morphologies when validity depends on the POS: each distinct (morph, POS) is checked
+
+        :param filters: WHERE clauses restricting the tokens to check
+        """
+        pairs = db.session.query(WordToken.morph, WordToken.POS).filter(*filters).distinct().all()
+        valid = self._check_morphs([(morph, pos) for morph, pos in pairs if morph is not None])
+        invalid = [pair for pair, ok in zip([p for p in pairs if p[0] is not None], valid) if not ok]
+        by_pos = {}
+        for morph, pos in invalid:
+            by_pos.setdefault(pos, []).append(morph)
+
+        clauses = [WordToken.morph.is_(None)]
+        for pos, morphs in by_pos.items():
+            clauses.extend(
+                db.and_(
+                    WordToken.POS.is_(None) if pos is None else WordToken.POS == pos,
+                    WordToken.morph.in_(morphs[i:i + chunk_size])
+                )
+                for i in range(0, len(morphs), chunk_size)
+            )
+        return db.session.query(WordToken).filter(*filters, db.or_(*clauses)).order_by(WordToken.order_id)
+
+    def _known_values(self, allowed_type, values, chunk_size=500):
+        """ Among the given values, the ones found in the control list or in the corpus custom dictionary
 
         :param allowed_type: A value from the set "lemma", "POS", "morph"
-        :param cls: Allowed values model matching allowed_type
-        :param values: Whole values, as found on tokens
-        :return: Values that cannot be explained by allowed or custom dictionary sub-elements
+        :param values: Values to look up
+        :rtype: set
         """
-        control_list = self.control_lists
-        parts_by_value = {value: control_list.split_value(value, allowed_type) for value in values}
-        all_parts = sorted({part for parts in parts_by_value.values() for part in parts})
-
+        cls = {"lemma": AllowedLemma, "POS": AllowedPOS, "morph": AllowedMorph}[allowed_type]
+        values = sorted(values)
         known = set()
-        for i in range(0, len(all_parts), chunk_size):
-            chunk = all_parts[i:i + chunk_size]
+        for i in range(0, len(values), chunk_size):
+            chunk = values[i:i + chunk_size]
             known.update(
                 label for (label,) in db.session.query(cls.label).filter(
                     cls.control_list == self.control_lists_id, cls.label.in_(chunk)
@@ -420,10 +454,173 @@ class Corpus(db.Model):
                     CorpusCustomDictionary.label.in_(chunk)
                 )
             )
+        return known
+
+    def _unknown_after_split(self, allowed_type, values):
+        """ From a list of values, returns the ones which are neither known as a whole nor made of \
+        known sub-elements ("de+le")
+
+        :param allowed_type: A value from the set "lemma", "POS", "morph"
+        :param values: Whole values, as found on tokens
+        :rtype: list
+        """
+        control_list = self.control_lists
+        separated = bool(control_list and control_list.separator_for(allowed_type))
+        parts_by_value = {
+            value: control_list.split_value(value, allowed_type) if separated else [value]
+            for value in set(values)
+        }
+        known = self._known_values(
+            allowed_type,
+            set(parts_by_value).union(*parts_by_value.values())
+        )
         return [
             value for value, parts in parts_by_value.items()
-            if len(parts) <= 1 or not all(part in known for part in parts)
+            if value not in known and (len(parts) <= 1 or not all(part in known for part in parts))
         ]
+
+    def morph_restrictions(self, labels, chunk_size=500):
+        """ Among the given morphology values, those which the control list reserves to some POS
+
+        A value is free of restriction if any of its rows has no POS, or if it is in the custom dictionary.
+
+        :param labels: Morphology values
+        :return: {label: set of POS} for restricted values only
+        :rtype: dict
+        """
+        labels = sorted(set(labels))
+        restricted, free = {}, set()
+        for i in range(0, len(labels), chunk_size):
+            chunk = labels[i:i + chunk_size]
+            for label, pos in db.session.query(AllowedMorph.label, AllowedMorph.pos).filter(
+                AllowedMorph.control_list == self.control_lists_id, AllowedMorph.label.in_(chunk)
+            ):
+                if pos:
+                    restricted.setdefault(label, set()).update(pos.split())
+                else:
+                    free.add(label)
+            free.update(
+                label for (label,) in db.session.query(CorpusCustomDictionary.label).filter(
+                    CorpusCustomDictionary.corpus == self.id,
+                    CorpusCustomDictionary.category == "morph",
+                    CorpusCustomDictionary.label.in_(chunk)
+                )
+            )
+        return {label: pos for label, pos in restricted.items() if label not in free}
+
+    def has_morph_restrictions(self):
+        """ Whether the control list reserves some morphology values to some POS """
+        return self.get_allowed_values("morph").filter(AllowedMorph.pos != "").first() is not None
+
+    def _check_morphs(self, pairs):
+        """ Check morphology values, and their compatibility with the POS they come with
+
+        :param pairs: List of (morph, POS) tuples, POS being possibly None (no restriction applies then)
+        :return: One boolean per pair
+        :rtype: list
+        """
+        control_list = self.control_lists
+
+        def split(value, column):
+            if control_list and control_list.separator_for(column):
+                return control_list.split_value(value, column)
+            return [value]
+
+        unknown = set(self._unknown_after_split("morph", [morph for morph, _ in pairs]))
+        labels = {label for morph, _ in pairs for label in [morph] + split(morph, "morph")}
+        restrictions = self.morph_restrictions(labels)
+        whole_known = self._known_values("morph", {morph for morph, _ in pairs})
+
+        def fits(label, candidates):
+            return label not in restrictions or not restrictions[label].isdisjoint(candidates)
+
+        results = []
+        for morph, pos in pairs:
+            if morph in unknown:
+                results.append(False)
+                continue
+            if not pos or not restrictions:
+                results.append(True)
+                continue
+            pos_parts = split(pos, "POS")
+            if morph in whole_known:
+                results.append(fits(morph, [pos] + pos_parts))
+                continue
+            # Sub-elements: part i of the morphology goes with part i of the POS
+            morph_parts = split(morph, "morph")
+            aligned = len(morph_parts) == len(pos_parts)
+            results.append(all(
+                fits(part, [pos_parts[i]] if aligned else [pos] + pos_parts)
+                for i, part in enumerate(morph_parts)
+            ))
+        return results
+
+    def validate_values(self, rows):
+        """ Check annotations against the control list and the corpus custom dictionary
+
+        :param rows: Iterable of (lemma, POS, morph, form) tuples
+        :return: One {"lemma": bool, "POS": bool, "morph": bool} per row, in the same order
+        :rtype: list
+        """
+        rows = list(rows)
+        statuses = [{"lemma": True, "POS": True, "morph": True} for _ in rows]
+        control_list = self.control_lists
+        columns = self.displayed_columns_by_name
+
+        metadata_filtered = set()
+        ignored_lemma = []
+        if control_list:
+            if control_list.filter_metadata:
+                metadata_filtered = {
+                    index for index, row in enumerate(rows)
+                    if row[3] and re.match(control_list.re_filter_metadata, row[3])
+                }
+            if control_list.filter_ignore:
+                ignored_lemma.append(ControlLists.re_filter_ignore)
+            if control_list.filter_punct:
+                ignored_lemma.append(ControlLists.re_filter_punct)
+            if control_list.filter_numeral:
+                ignored_lemma.append(ControlLists.re_filter_numeral)
+
+        for position, category in enumerate(("lemma", "POS", "morph")):
+            # Nothing to check if the column is unknown to the corpus or has no list of accepted values
+            if category not in columns or self.get_allowed_values(category).first() is None:
+                continue
+            to_check = {}
+            for index, row in enumerate(rows):
+                value = row[position]
+                if index in metadata_filtered or value is None:
+                    continue
+                if category == "lemma" and (not value or any(re.match(regex, value) for regex in ignored_lemma)):
+                    continue
+                to_check[index] = value
+            if category == "morph":
+                valid = self._check_morphs([
+                    (value, rows[index][1] if "POS" in columns else None)
+                    for index, value in to_check.items()
+                ])
+                for index, is_valid in zip(to_check, valid):
+                    statuses[index][category] = is_valid
+                continue
+            unknown = set(self._unknown_after_split(category, to_check.values()))
+            for index, value in to_check.items():
+                if value in unknown:
+                    statuses[index][category] = False
+        return statuses
+
+    def invalid_columns(self, tokens):
+        """ Columns of each token holding a value which is not allowed. Empty values are not reported.
+
+        :param tokens: WordToken of this corpus
+        :return: {token id: [column names]}
+        :rtype: dict
+        """
+        tokens = list(tokens)
+        statuses = self.validate_values((tok.lemma, tok.POS, tok.morph, tok.form) for tok in tokens)
+        return {
+            token.id: [column for column, valid in status.items() if not valid and getattr(token, column)]
+            for token, status in zip(tokens, statuses)
+        }
 
     def get_needs_review(self):
         """ Return all tokens in this corpus flagged for review """
@@ -718,6 +915,40 @@ class Corpus(db.Model):
         ))
         db.session.commit()
 
+    def _context_filter(self, token_dict, columns, case_sensitive):
+        """ WHERE clause requiring a neighbouring token to match the "ctx_*" criteria
+
+        :return: An EXISTS clause, or None if no context criterion was given
+        """
+        neighbour = aliased(WordToken)
+        criteria = []
+        for name in columns:
+            value = strip_or_none(token_dict.get("ctx_" + name))
+            if not value:
+                continue
+            alternatives = [
+                column_search_filter(getattr(neighbour, name), alternative, case_sensitive=case_sensitive)
+                for alternative in prepare_search_string(value, spaced_only=name == "morph")
+            ]
+            alternatives = [and_(*filters) for filters in alternatives if filters]
+            if alternatives:
+                criteria.append(or_(*alternatives))
+        if not criteria:
+            return None
+
+        try:
+            distance = min(max(int(token_dict.get("ctx_distance", 1)), 1), 5)
+        except ValueError:
+            distance = 1
+        previous = neighbour.order_id.between(WordToken.order_id - distance, WordToken.order_id - 1)
+        following = neighbour.order_id.between(WordToken.order_id + 1, WordToken.order_id + distance)
+        position = {"previous": previous, "next": following}.get(
+            token_dict.get("ctx_direction"), or_(previous, following)
+        )
+        return db.session.query(neighbour.id).filter(
+            neighbour.corpus == self.id, position, *criteria
+        ).exists()
+
     def token_search(
             self,
             token_dict: Dict[str, str],
@@ -737,6 +968,12 @@ class Corpus(db.Model):
         :return: tokens, order_by_key, input_values
 
         Corpus.token_search({"form": "d*"})
+
+        Tokens can also be filtered on their neighbours, with "ctx_form", "ctx_lemma", "ctx_POS" and
+        "ctx_morph" (same syntax as the other fields), "ctx_direction" ("previous", "next" or "either")
+        and "ctx_distance" (how many tokens away, from 1 to 5). One neighbour must match all of them.
+
+        Corpus.token_search({"form": "la", "ctx_POS": "NOM*", "ctx_direction": "next"})
         """
         # nom des colonnes disponibles pour le corpus (POS, form, etc)
         columns = tuple(["form"] + [
@@ -756,7 +993,7 @@ class Corpus(db.Model):
 
             # split values with the '|' OR operator but keep escaped '\|' ones
             if value:
-                fields[name] = prepare_search_string(value)
+                fields[name] = prepare_search_string(value, spaced_only=name == "morph")
 
         # all search combinations
         fields: List[List[Tuple[str, str]]] = [
@@ -815,7 +1052,15 @@ class Corpus(db.Model):
 
         tokens = WordToken.query.filter(*args).order_by(order_by.desc() if desc else order_by)
 
+        context_filter = self._context_filter(token_dict, columns, case_sensitive)
+        if context_filter is not None:
+            tokens = tokens.filter(context_filter)
+
         return tokens, order_by_key, input_values
+
+
+#: Default of WordToken.update(gloss=...): the gloss is left as it is. None clears it.
+KEEP = object()
 
 
 class WordToken(db.Model):
@@ -1137,7 +1382,7 @@ class WordToken(db.Model):
             token.similar = total - 1  # the token itself matches too
 
     @staticmethod
-    def get_like(filter_id, form, group_by, type_like="lemma", allowed_list=False):
+    def get_like(filter_id, form, group_by, type_like="lemma", allowed_list=False, pos=None):
         """ Get values starting with given form
 
         :param filter_id: Id of the corpus
@@ -1150,8 +1395,11 @@ class WordToken(db.Model):
         :type type_like: str
         :param allowed_list: Retrieve possible values from Allowed[Type] tables
         :type allowed_list: bool
+        :param pos: For allowed morphologies, only those usable with one of these POS
+        :type pos: list
         :return: BaseQuery
         """
+        typed = form
         normalised = unidecode.unidecode(form)
         split = False
         retrieve_fields = []
@@ -1192,7 +1440,7 @@ class WordToken(db.Model):
                 # If there is accents however, we look into original accentued value
                 else:
                     query_fields = [AllowedLemma.label]
-                retrieve_fields = [AllowedLemma.label]
+                retrieve_fields = [AllowedLemma.label, AllowedLemma.readable]
 
         query = cls.query.with_entities(*retrieve_fields)
 
@@ -1228,9 +1476,18 @@ class WordToken(db.Model):
                     ]
                 )
             )
+        if pos and allowed_list and type_like == "morph":
+            listed = literal(" ") + AllowedMorph.pos + " "
+            query = query.filter(db.or_(
+                AllowedMorph.pos.is_(None),
+                AllowedMorph.pos == "",
+                *[listed.contains(" {} ".format(candidate), autoescape=True) for candidate in pos]
+            ))
         if group_by is True:
-            return query.group_by(*retrieve_fields)
-        return query
+            query = query.group_by(*retrieve_fields)
+        # Control list entries have a readable version or a gloss next to the value: morphologies are sorted on it
+        shown = AllowedMorph.readable if allowed_list and type_like == "morph" else None
+        return _sorted_suggestions(query, typed, retrieve_fields[0], shown)
 
     @staticmethod
     def is_valid(lemma, POS, morph, corpus, form):
@@ -1247,69 +1504,7 @@ class WordToken(db.Model):
         :return: Dictionary of status
         :rtype: dict
         """
-        allowed_lemma, allowed_POS, allowed_morph = corpus.get_allowed_values("lemma"), \
-                                                    corpus.get_allowed_values("POS"), \
-                                                    corpus.get_allowed_values("morph")
-
-        statuses = {
-            "lemma": True,
-            "POS": True,
-            "morph": True
-        }
-        allowed_column = corpus.displayed_columns_by_name
-        current_controlList = corpus.control_lists
-        metadata_filtered = (
-            form
-            and current_controlList
-            and current_controlList.filter_metadata
-            and re.match(current_controlList.re_filter_metadata, form)
-        )
-        def is_known(category, value):
-            """ Value is allowed by the control list or by the corpus custom dictionary """
-            return (
-                corpus.has_custom_dictionary_value(category, value)
-                or corpus.get_allowed_values(category, label=value).count() > 0
-            )
-
-        def is_known_or_composed(category, value):
-            """ Whole value is known, or, if the control list has a separator, every part of it is """
-            if is_known(category, value):
-                return True
-            if current_controlList and current_controlList.separator_for(category):
-                parts = current_controlList.split_value(value, category)
-                return len(parts) > 1 and all(is_known(category, part) for part in parts)
-            return False
-
-        if not metadata_filtered:
-            if (lemma  # If we changed the lemma
-                and "lemma" in allowed_column  # And if the lemma is a column known to the project
-                and allowed_lemma.count()  # And if we have a list of accepted lemma
-                ):
-                regex_liste = []
-                if current_controlList:
-                    if current_controlList.filter_ignore:
-                        regex_liste.append(ControlLists.re_filter_ignore)
-                    if current_controlList.filter_punct:
-                        regex_liste.append(ControlLists.re_filter_punct)
-                    if current_controlList.filter_numeral:
-                        regex_liste.append(ControlLists.re_filter_numeral)
-                ignored_by_regex = any(re.match(regex, lemma) for regex in regex_liste)
-                if not ignored_by_regex and not is_known_or_composed("lemma", lemma):
-                    statuses["lemma"] = False
-
-            if POS is not None \
-                and "POS" in allowed_column \
-                and allowed_POS.count() > 0 \
-                and not is_known_or_composed("POS", POS):
-                statuses["POS"] = False
-
-            if morph is not None \
-                and "morph" in allowed_column \
-                and allowed_morph.count() > 0 \
-                and not is_known_or_composed("morph", morph):
-                statuses["morph"] = False
-
-        return statuses
+        return corpus.validate_values([(lemma, POS, morph, form)])[0]
 
     @staticmethod
     def add_batch(corpus_id, word_tokens_dict, context_left=None, context_right=None, order_id_offset: int = 0):
@@ -1476,7 +1671,7 @@ class WordToken(db.Model):
         return csv_file.getvalue()
 
     @staticmethod
-    def update(user_id, corpus_id, token_id, lemma=None, POS=None, morph=None, form=None, gloss=None):
+    def update(user_id, corpus_id, token_id, lemma=None, POS=None, morph=None, form=None, gloss=KEEP):
         """ Update a given token with lemma, POS and morph value
 
         :param user_id: ID of the user who performs the update
@@ -1493,7 +1688,7 @@ class WordToken(db.Model):
         :type POS: str
         :param morph: Morphology tag
         :type morph: str
-        :param gloss: Free-text gloss
+        :param gloss: Free-text gloss. Left unchanged if not given, cleared if None or empty
         :type gloss: str
         :return: Current token, Record Token
         :rtype: (WordToken, ChangeRecord)
@@ -1506,7 +1701,7 @@ class WordToken(db.Model):
         lemma = strip_or_none(lemma)
         POS = strip_or_none(POS)
         morph = strip_or_none(morph)
-        gloss = strip_or_none(gloss) or None
+        gloss = token.gloss if gloss is KEEP else strip_or_none(gloss) or None
 
         # Avoid updating for the same
         if token.lemma == lemma and token.POS == POS and token.morph == morph and token.gloss == gloss:
@@ -1514,7 +1709,13 @@ class WordToken(db.Model):
             error.msg = _("No value where changed")
             raise error
         # Check if values are correct regarding allowed values
-        validity = WordToken.is_valid(form=form, lemma=lemma, POS=POS, morph=morph, corpus=corpus)
+        # A morphology is checked against the POS the token will have
+        validity = WordToken.is_valid(
+            form=form or token.form, lemma=lemma, POS=token.POS if POS is None else POS, morph=morph,
+            corpus=corpus
+        )
+        if POS is None:  # Not being changed: only used to check the morphology
+            validity["POS"] = True
         if False in list(validity.values()):
             error_msg = _("Invalid value in %(columns)s", columns=", ".join(
                 [key for key in validity.keys() if validity[key] is False]
@@ -1542,6 +1743,60 @@ class WordToken(db.Model):
         db.session.commit()
         return token, record
 
+    @staticmethod
+    def bulk_update(user_id, corpus_id, token_ids, lemma=None, POS=None, morph=None):
+        """ Give the same values to a set of tokens. Either every token is updated or none is.
+
+        :param user_id: ID of the user who performs the update
+        :param corpus_id: Id of the corpus
+        :param token_ids: Ids of the tokens. Ids from other corpora are ignored.
+        :param lemma: New lemma, None or empty to leave the lemma as it is
+        :param POS: New POS, None or empty to leave it as it is
+        :param morph: New morphology, None or empty to leave it as it is
+        :return: Tokens which were changed
+        :rtype: [WordToken]
+        :raises WordToken.ValidityError: If a value is not allowed for one of the tokens
+        """
+        user = User.query.filter_by(id=user_id).first_or_404()
+        corpus = Corpus.get_or_404(corpus_id)
+        values = {
+            name: strip_or_none(value)
+            for name, value in (("lemma", lemma), ("POS", POS), ("morph", morph))
+            if strip_or_none(value)
+        }
+        tokens = WordToken.query.filter(
+            WordToken.corpus == corpus_id, WordToken.id.in_(token_ids)
+        ).order_by(WordToken.order_id).all()
+        tokens = [
+            token for token in tokens
+            if any(getattr(token, name) != value for name, value in values.items())
+        ]
+        if not tokens:
+            error = WordToken.NothingChangedError("No value where changed")
+            error.msg = _("No value where changed")
+            raise error
+
+        statuses = corpus.validate_values(
+            (values.get("lemma"), values.get("POS", token.POS), values.get("morph"), token.form)
+            for token in tokens
+        )
+        invalid = [name for name in values if not all(status[name] for status in statuses)]
+        if invalid:
+            error_msg = _("Invalid value in %(columns)s", columns=", ".join(invalid))
+            error = WordToken.ValidityError(error_msg)
+            error.msg = error_msg
+            error.statuses = {name: name not in invalid for name in ("lemma", "POS", "morph")}
+            error.invalid_columns = invalid
+            raise error
+
+        for token in tokens:
+            new = {name: values.get(name, getattr(token, name)) for name in ("lemma", "POS", "morph")}
+            ChangeRecord.track(user, token, new["lemma"], new["POS"], new["morph"], gloss_new=token.gloss)
+            token.lemma, token.POS, token.morph = new["lemma"], new["POS"], new["morph"]
+            token.label_uniform = unidecode.unidecode(token.lemma) if token.lemma else None
+        db.session.commit()
+        return tokens
+
     @property
     def context(self):
         """ Reformed version of former code for the context column"""
@@ -1552,15 +1807,24 @@ class WordToken(db.Model):
         ])
 
     @staticmethod
-    def get_similar_to_record(change_record):
+    def get_similar_to_record(change_record, scope="form"):
         """ Get tokens which shares similarity with ChangeRecord
 
         :param change_record: Change Record that we want to match against
         :type change_record: ChangeRecord
+        :param scope: "form" for tokens with the same form, "lemma" for tokens with the lemma which was
+            corrected, whatever their form
         :return: Word tokens
         :rtype: db.BaseQuery
         """
         changed = change_record.changed
+        if scope == "lemma":
+            corrected = "lemma" in changed and bool(change_record.lemma)
+            return db.session.query(WordToken).filter(
+                WordToken.corpus == change_record.corpus,
+                WordToken.lemma == change_record.lemma if corrected else db.false(),
+                WordToken.id != change_record.word_token_id
+            ).order_by(WordToken.order_id)
         # if we have changed more than the lemma, but lemma was changed
         # We might want to include in the batch change corrected POS and/or Morph
         if "lemma" in changed and len(changed) > 0:
@@ -1699,7 +1963,7 @@ class CorpusCustomDictionary(db.Model):
             morph, readable = string.split("    ")
         else:
             morph, readable = string, ""
-        return {"label": morph, "corpus": corpus, "secondary_label": readable, "category": "morph"}
+        return {"label": morph.strip(), "corpus": corpus, "secondary_label": readable.strip(), "category": "morph"}
 
     @staticmethod
     def POS_preproc(string: str, corpus: int) -> Dict[str, str]:
@@ -1723,7 +1987,7 @@ class CorpusCustomDictionary(db.Model):
             query_fields = [CorpusCustomDictionary.label, CorpusCustomDictionary.secondary_label]
             retrieve_fields = [CorpusCustomDictionary.label, CorpusCustomDictionary.secondary_label]
         elif category == "POS":
-            retrieve_fields = [CorpusCustomDictionary.secondary_label]
+            retrieve_fields = [CorpusCustomDictionary.label]
             query_fields = [CorpusCustomDictionary.label]
         else:
             retrieve_fields = [CorpusCustomDictionary.label]
@@ -1775,14 +2039,17 @@ class CorpusCustomDictionary(db.Model):
                 )
         if group_by is True:
             if db.session.get_bind().dialect.name == "postgresql":
-                return query.group_by(*retrieve_fields)
-            return query.group_by(retrieve_fields[0])
+                query = query.group_by(*retrieve_fields)
+            else:
+                query = query.group_by(retrieve_fields[0])
 
-        return query
+        return _sorted_suggestions(query, form, retrieve_fields[0])
 
 
 class ChangeRecord(db.Model):
     """ A change record keep track of lemma, POS or morph that have been changed for a particular form"""
+    # Usage statistics count the corrections of a period
+    __table_args__ = (db.Index('ix_change_record_created_on', 'created_on'),)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     corpus = db.Column(db.Integer, db.ForeignKey('corpus.id', ondelete="CASCADE"))
     word_token_id = db.Column(db.Integer, db.ForeignKey('word_token.id', ondelete="SET NULL"), nullable=True,
@@ -1809,6 +2076,11 @@ class ChangeRecord(db.Model):
         :rtype: int
         """
         return WordToken.get_similar_to_record(self).count()
+
+    @property
+    def similar_lemma_remaining(self):
+        """ Count other tokens still holding the lemma which was corrected """
+        return WordToken.get_similar_to_record(self, scope="lemma").count()
 
     @staticmethod
     def track(user, token, lemma_new, POS_new, morph_new, gloss_new=None):
@@ -1850,28 +2122,34 @@ class ChangeRecord(db.Model):
             if getattr(self, attr) != getattr(self, attr+"_new")
         ]
 
-    def apply_changes_to(self, user_id, token_ids):
+    def apply_changes_to(self, user_id, token_ids, columns=None):
         """ Apply the changes recorded by this instance to other tokens
 
         :param user_id: The ID of the user performing the change
         :type user_id: int
         :param token_ids: List of tokens ID to be updated
         :type token_ids: [str]
+        :param columns: Restrict the changes to these attributes
         :return: List of updated tokens
         """
         changed = []
         if not len(token_ids):
             return changed
-        watch = {attr: (getattr(self, attr), getattr(self, attr+"_new")) for attr in self.changed}
+        watch = {
+            attr: (getattr(self, attr), getattr(self, attr+"_new"))
+            for attr in self.changed
+            if columns is None or attr in columns
+        }
         for token in db.session.query(WordToken).filter(
             db.and_(
                 WordToken.id.in_(tuple([int(i) for i in token_ids])),
                 WordToken.corpus == self.corpus
             )
         ).all():
-            apply = {"user_id": user_id, "token_id": token.id, "corpus_id": token.corpus}
-            apply.update({attr: val[1] for attr, val in watch.items() if val[0] == getattr(token, attr)})
-            WordToken.update(**apply)
+            values = {attr: val[1] for attr, val in watch.items() if val[0] == getattr(token, attr)}
+            if not values:
+                continue
+            WordToken.update(user_id=user_id, token_id=token.id, corpus_id=token.corpus, **values)
             changed.append(token)
         return changed
 

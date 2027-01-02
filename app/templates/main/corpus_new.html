@@ -189,6 +189,10 @@ or	or4	ADVgen	DEGRE=-</pre>
                         <option value="{{ service.uri }}">{{ service.title }}</option>
                         {% endfor -%}
                     </select>
+                    <small id="service-status" class="form-text" role="status"
+                           data-checking="{{ _('Checking the service…') }}"
+                           data-online="{{ _('The service is online.') }}"
+                           data-offline="{{ _('The service does not answer. Try again later.') }}"></small>
                     {%- for service in lemmatizers %}
                     <div class="alert alert-info lemmatizer-details mt-2 small py-2" data-uri="{{ service.uri }}" style="display:none">
                         {% trans name=service.title, provider=service.provider %}
@@ -304,8 +308,8 @@ or	or4	ADVgen	DEGRE=-</pre>
 
                 <div class="form-group">
                     <label for="allowed_lemma">{{ _('Allowed lemma') }}</label>
-                    <small id="allowed_lemma_help" class="form-text text-muted">{{ _('This should be formatted as a list of lemma separated by new line') }}</small>
-                    <textarea aria-describedby="allowed_lemma_help" class="form-control" id="allowed_lemma" name="allowed_lemma">{% if allowed_lemma %}{{allowed_lemma}}{%endif%}</textarea>
+                    <small id="allowed_lemma_help" class="form-text text-muted">{{ _('This should be formatted as a list of lemma separated by new line, each optionally followed by a tabulation and a gloss') }}</small>
+                    <textarea aria-describedby="allowed_lemma_help" class="form-control" id="allowed_lemma" name="allowed_lemma" data-tab-input>{% if allowed_lemma %}{{allowed_lemma}}{%endif%}</textarea>
                 </div>
                 <div class="form-group">
                     <label for="allowed_POS">{{ _('Allowed POS') }}</label>
@@ -314,8 +318,8 @@ or	or4	ADVgen	DEGRE=-</pre>
                 </div>
                 <div class="form-group">
                     <label for="allowed_morph">{{ _('Allowed Morph (as TSV content)') }}</label>
-                    <small id="allowed_morph_help" class="form-text text-muted">{{ _('The TSV should at least have the header : label and could have a <code>readable</code> column for human') }}</small>
-                    <textarea aria-describedby="allowed_morph_help" class="form-control" id="allowed_morph" name="allowed_morph">{% if allowed_morph %}{{allowed_morph}}{%endif%}</textarea>
+                    <small id="allowed_morph_help" class="form-text text-muted">{{ _('The TSV should at least have the header : label and could have a <code>readable</code> column for human, and a <code>POS</code> column listing, separated by spaces, the POS each value can be used with') }}</small>
+                    <textarea aria-describedby="allowed_morph_help" class="form-control" id="allowed_morph" name="allowed_morph" data-tab-input>{% if allowed_morph %}{{allowed_morph}}{%endif%}</textarea>
                 </div>
                 <div class="form-group row">
             <div class="col">
@@ -854,16 +858,39 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // \u2500\u2500 Hide-toggle (control-list radio buttons) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     document.querySelectorAll('.hide-toggle').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        // Listening to the radio button covers clicks on it, on its label, and the keyboard
+        document.getElementById(btn.htmlFor).addEventListener('change', function () {
             document.querySelectorAll('.hide-toggle').forEach(function (el) {
                 var target = document.querySelector(el.dataset.toggle);
                 if (target) target.style.display = 'none';
             });
-            var myTarget = document.querySelector(this.dataset.toggle);
+            var myTarget = document.querySelector(btn.dataset.toggle);
             if (myTarget) myTarget.style.display = 'block';
         });
     });
 
 });
+
+// ── Is the chosen lemmatization service online? ──────────────────────────
+(function () {
+    var select = document.getElementById('language-model');
+    var status = document.getElementById('service-status');
+    if (!select || !status) return;
+    var show = function (state) {
+        status.textContent = state ? status.dataset[state] : '';
+        status.className = 'form-text ' + ({online: 'text-success', offline: 'text-danger'}[state] || 'text-muted');
+    };
+    var check = function () {
+        var uri = select.value;
+        if (uri === 'disabled') return show('');
+        show('checking');
+        // Without data the service answers "bad request": any answer below 500 means it is running
+        fetch(uri, {signal: AbortSignal.timeout(10000)})
+            .then(function (response) { return response.status < 500; }, function () { return false; })
+            .then(function (online) { if (select.value === uri) show(online ? 'online' : 'offline'); });
+    };
+    select.addEventListener('change', check);
+    check();
+})();
 </script>
 {% endblock %}

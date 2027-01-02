@@ -59,11 +59,43 @@
             </tr>
         </tbody>
     </table>
+    <fieldset class="mb-3">
+        <legend class="h6">{{ _('Context: a neighbouring token must match') }}</legend>
+        <div class="form-row">
+            <div class="col-auto">
+                <select name="ctx_direction" id="ctx_direction" class="form-control" aria-label="{{ _('Position of the neighbouring token') }}">
+                    <option value="either" {% if ctx_direction == 'either' %}selected{% endif %}>{{ _('Before or after') }}</option>
+                    <option value="previous" {% if ctx_direction == 'previous' %}selected{% endif %}>{{ _('Before') }}</option>
+                    <option value="next" {% if ctx_direction == 'next' %}selected{% endif %}>{{ _('After') }}</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="ctx_distance" id="ctx_distance" class="form-control" aria-label="{{ _('Maximum distance in tokens') }}">
+                    {% for distance in range(1, 6) %}
+                    <option value="{{ distance }}" {% if ctx_distance == distance|string %}selected{% endif %}>{{ ngettext('within %(num)d token', 'within %(num)d tokens', distance) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col"><input type="text" class="form-control" name="ctx_form" id="ctx_form" placeholder="{{ _('Form') }}" aria-label="{{ _('Form of the neighbouring token') }}" value="{{ ctx_form or '' }}"></div>
+            {% if "Lemma" in visible %}
+            <div class="col"><input type="text" class="form-control" name="ctx_lemma" id="ctx_lemma" placeholder="Lemma" aria-label="{{ _('Lemma of the neighbouring token') }}" value="{{ ctx_lemma or '' }}"></div>
+            {% endif %}
+            {% if "POS" in visible %}
+            <div class="col"><input type="text" class="form-control" name="ctx_POS" id="ctx_POS" placeholder="POS" aria-label="{{ _('POS of the neighbouring token') }}" value="{{ ctx_POS or '' }}"></div>
+            {% endif %}
+            {% if "Morph" in visible %}
+            <div class="col"><input type="text" class="form-control" name="ctx_morph" id="ctx_morph" placeholder="Morph" aria-label="{{ _('Morphology of the neighbouring token') }}" value="{{ ctx_morph or '' }}"></div>
+            {% endif %}
+        </div>
+    </fieldset>
     <label><input type="checkbox" name="caseBox" id="caseBox"/> {{ _("Ignore case.") }}</label>
     <div class="mb-3">
         <small class="form-text text-muted">{{ _('* can be used to match partial words, eg.') }} <b>ADV*</b></small>
         <small class="form-text text-muted">{{ _('! can be used to negate a match, eg.') }} <b>!PRE</b></small>
         <small class="form-text text-muted">{{ _('| can be used to perform an OR operation, eg.') }} <b>s*t | s*s</b></small>
+        {% if "Morph" in visible %}
+        <small class="form-text text-muted">{{ _('In the morphology field, | only means OR when surrounded by spaces, eg.') }} <b>Number=Sing|Person=1 | Number=Plur|Person=3</b></small>
+        {% endif %}
         <small class="form-text text-muted">{{ _('To search forms which do not contain') }} 'e': <b>! *e*</b></small>
     </div>
     <button type="submit" id="submit_search" class="btn btn-primary mb-2">{{ _('Search') }}</button>

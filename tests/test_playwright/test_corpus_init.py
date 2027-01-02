@@ -384,7 +384,8 @@ class TestCorpusRegistration(Helpers):
         assert not details[0].is_visible(), "Nothing should be displayed now"
 
     def test_lemmatization_service_runs(self):
-        from multiprocessing import Process
+        from threading import Thread
+        from werkzeug.serving import make_server
         from flask import Flask, request, Response
 
         fixture_app = Flask("fixture")
@@ -403,12 +404,10 @@ class TestCorpusRegistration(Helpers):
                 },
             )
 
-        second_app = Process(
-            target=fixture_app.run,
-            daemon=True,
-            kwargs={"host": "localhost", "port": 4567}
-        )
-        second_app.start()
+        # A thread rather than a forked process, which could hang on a lock held by another thread.
+        # The port is listening as soon as the server is created.
+        server = make_server("localhost", 4567, fixture_app, threaded=True)
+        Thread(target=server.serve_forever, daemon=True).start()
 
         try:
             self.go_to_new_corpus()
@@ -425,9 +424,8 @@ class TestCorpusRegistration(Helpers):
             assert self.page.locator("#tokens-result").input_value().split("\n") == ["token\tlemma", "Je\t0", "suis\t1"]
             assert "Done" in self.page.locator("#lemmatize-status").text_content()
         finally:
-            second_app.terminate()
-            second_app.join(2)
-            second_app.close()
+            server.shutdown()
+            server.server_close()
 
     def test_registration_filters(self):
         self.add_user("foo", "foo")
@@ -574,7 +572,7 @@ class TestCorpusRegistration(Helpers):
         assert 'error' in data
 
         db.session.expire_all()
-        assert Corpus.query.get(pending_id) is None
+        assert db.session.get(Corpus, pending_id) is None
 
 
 class TestAdminPendingCorpora(Helpers):
@@ -623,6 +621,6 @@ class TestAdminPendingCorpora(Helpers):
         self.page.wait_for_load_state("networkidle")
 
         db.session.expire_all()
-        assert Corpus.query.get(pending_id) is None
+        assert db.session.get(Corpus, pending_id) is None
         # Flash message contains the name, so check the table rows specifically
         assert self.page.locator("table tbody td", has_text="__admin_delete__").count() == 0

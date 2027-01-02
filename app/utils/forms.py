@@ -1,3 +1,4 @@
+import re
 from typing import List, Optional
 from csv import DictReader
 from sqlalchemy import func
@@ -25,17 +26,28 @@ def strip_or_none(string: Optional[str]) -> Optional[str]:
     return string
 
 
-def prepare_search_string(string: str) -> List[str]:
+def prepare_search_string(string: str, spaced_only: bool = False) -> List[str]:
     """ Transform a search string into a list of strings if "|" was used inside the string
 
     Agrees with escaped pipes.
 
     :param string: String to prepare
+    :param spaced_only: Only a pipe surrounded by spaces means OR; other pipes are part of the value
+        (morphology values such as "Mood=Sub|Number=Sing")
     :return: List of strings to search for
     """
     value = string.replace('\\|', '¤$¤')
-    value = [v.replace('¤$¤', '|') for v in value.split('|')]
+    parts = re.split(r"\s+\|\s+", value) if spaced_only else value.split('|')
+    value = [v.replace('¤$¤', '|') for v in parts]
     return value
+
+
+def escape_search_string(string: str) -> str:
+    """ Escape the search operators of a value, so that searching for it only finds this exact value """
+    string = string.replace("*", "\\*").replace("|", "\\|")
+    if string.startswith("!"):
+        string = "\\" + string
+    return string
 
 
 def column_search_filter(
@@ -120,14 +132,20 @@ def read_input_lemma(values: str) -> List[str]:
 
 
 def read_input_morph(values):
+    from app.utils import PyrrhaError  # Defined after app.utils imports this module
+
     if isinstance(values, str):
-        return list(StringDictReader(values))
+        reader = StringDictReader(values)
     else:
-        return list(DictReader(values, dialect="excel-tab"))
+        reader = DictReader(values, dialect="excel-tab")
+    # Without its header, the first value would be read as column names and the list silently emptied
+    if reader.fieldnames and "label" not in [name.strip().lower() for name in reader.fieldnames]:
+        raise PyrrhaError('The first line must be a header with a "label" column')
+    return list(reader)
 
 
 def read_input_POS(values):
-    return [x.replace('\r', '') for x in values.split(",") if len(x.replace('\r', '').strip()) > 0]
+    return [x.strip() for x in values.split(",") if x.strip()]
 
 
 def read_input_tokens(tokens):

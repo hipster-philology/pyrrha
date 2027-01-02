@@ -3,13 +3,15 @@ from datetime import datetime, timedelta
 from flask import request, url_for, redirect, abort, flash, current_app
 from flask_babel import gettext as _
 from flask_login import login_required, current_user
-from typing import List
+from typing import List, Set
 
 from app import db
 from app.decorators import admin_required
-from app.main.views.utils import render_template_with_nav_info
+from app.main.views.utils import render_template_with_nav_info, revoke_unused_access
+from app.utils.statistics import usage_statistics
 from app.models import Corpus, User, Role, ControlLists, CorpusUser, ControlListsUser, WordToken
 from .. import main
+from app.utils.dates import utcnow
 
 
 @main.route('/dashboard', methods=['GET'])
@@ -17,7 +19,7 @@ from .. import main
 @admin_required
 def dashboard():
     """Admin dashboard."""
-    return render_template_with_nav_info('main/dashboard.html')
+    return render_template_with_nav_info('main/dashboard.html', statistics=usage_statistics())
 
 
 @main.route('/control-lists', methods=['GET'])
@@ -84,25 +86,19 @@ def manage_control_lists_user(cl_id):
         return abort(403)
 
 
-def update_control_list_user(
-        corpus: Corpus,
-        clu_list: List[ControlListsUser],
-        users: List[User],
-        _commit: bool = True
-):
-    """ Update control list user list permission for a given corpus. """
-    clu_owner_id_list = []
-    for clu in clu_list:
-        if clu.is_owner:
-            clu_owner_id_list.append(clu.user_id)
-        db.session.delete(clu)
-    for clu in [
-        ControlListsUser(
-            control_lists_id=corpus.control_lists_id,
-            user_id=user.id, is_owner=user.id in clu_owner_id_list) for user in users]:
-        db.session.add(clu)
-    if _commit:
-        db.session.commit()
+def update_control_list_user(corpus: Corpus, previous_ids: Set[int], users: List[User]):
+    """ Give the users of a corpus access to its control list, and take it back from removed ones
+
+    Other users of the list are left alone, and only an owner of the list (or an administrator)
+    takes access away. Does not commit.
+    """
+    control_list = ControlLists.get_or_404(corpus.control_lists_id)
+    may_revoke = current_user.is_admin() or control_list.is_owned_by(current_user)
+    for user in users:
+        ControlLists.link(control_list.id, user.id)
+    if may_revoke:
+        for user_id in previous_ids - {user.id for user in users}:
+            revoke_unused_access(control_list.id, user_id, corpus.id)
 
 
 @main.route('/dashboard/corpora', methods=['GET'])
@@ -126,7 +122,7 @@ def _admin_list_corpora_compat():
 def admin_pending_corpora():
     """List all pending (incomplete) corpora for admin review."""
     max_age_hours = current_app.config.get("PENDING_CORPUS_MAX_AGE_HOURS", 24)
-    threshold = datetime.utcnow() - timedelta(hours=max_age_hours)
+    threshold = utcnow() - timedelta(hours=max_age_hours)
 
     rows = (
         db.session.query(Corpus, db.func.count(WordToken.id).label('token_count'))
@@ -185,8 +181,7 @@ def manage_corpus_users(corpus_id):
 
             # previous rights
             prev_cu = CorpusUser.query.filter(CorpusUser.corpus_id == corpus_id).all()
-            prev_clu = ControlListsUser.query.filter(
-                ControlListsUser.control_lists_id == corpus.control_lists_id).all()
+            previous_ids = {cu.user_id for cu in prev_cu}
 
             # should not be able to delete the last owner
             if len(prev_cu) > 0 and True not in set([user.id in ownerships for user in users]):
@@ -199,7 +194,7 @@ def manage_corpus_users(corpus_id):
                 for cu in [CorpusUser(corpus=corpus, user=user, is_owner=user.id in ownerships)
                            for user in users]:
                     db.session.add(cu)
-                update_control_list_user(corpus, prev_clu, users, _commit=False)
+                update_control_list_user(corpus, previous_ids, users)
                 db.session.commit()
                 flash(_('Modifications have been saved.'), 'success')
             except Exception as e:
