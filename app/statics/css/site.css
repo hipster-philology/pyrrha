@@ -867,3 +867,16 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 .news-entry h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #6c757d; margin: 1rem 0 .5rem; }
 .news-entry h3:first-child { margin-top: 0; }
 .news-entry li { margin-bottom: .35rem; line-height: 1.5; }
+
+/* Usage statistics of the admin dashboard */
+.usage-bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; border-bottom: 1px solid #dee2e6; }
+.usage-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.usage-bar span { display: block; width: 100%; background: #2c7fb8; border-radius: 2px 2px 0 0; }
+.usage-year { display: flex; gap: 3px; overflow-x: auto; }
+.usage-week { display: flex; flex-direction: column; gap: 3px; }
+.usage-day { width: 11px; height: 11px; border-radius: 2px; background: #ebedf0; }
+.usage-day--none { background: transparent; }
+.usage-day.level-1 { background: #bdd7e7; }
+.usage-day.level-2 { background: #6baed6; }
+.usage-day.level-3 { background: #2c7fb8; }
+.usage-day.level-4 { background: #0b4f85; }

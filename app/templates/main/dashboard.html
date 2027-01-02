@@ -32,5 +32,58 @@
         </div>
     </div>
 
+    <h5 class="text-muted text-uppercase mb-2" style="font-size:.75rem;letter-spacing:.05em">{{ _('Usage') }}</h5>
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6>{{ _('Corrections over the last 30 days: %(total)s', total=statistics.month_total) }}</h6>
+                    <div class="usage-bars" role="img" aria-label="{{ _('Corrections per day over the last 30 days') }}">
+                        {% for day, count in statistics.month %}
+                            <div class="usage-bar" title="{{ day.isoformat() }}: {{ count }}"><span style="height: {{ (100 * count / statistics.month_max)|round(1) }}%"></span></div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>{{ statistics.month[0][0].isoformat() }}</span>
+                        <span>{{ _('highest day: %(count)s', count=statistics.month|map(attribute=1)|max) }}</span>
+                        <span>{{ statistics.month[-1][0].isoformat() }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6>{{ _('Most corrected corpora (30 days)') }}</h6>
+                    <ol class="mb-0 usage-corpora">
+                        {% for id, name, count in statistics.corpora %}
+                            <li><a href="{{ url_for('main.corpus_get', corpus_id=id) }}">{{ name }}</a> <span class="badge badge-light">{{ count }}</span></li>
+                        {% else %}
+                            <li class="list-unstyled text-muted">{{ _('No correction in this period.') }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-body">
+            <h6>{{ _('Corrections over the last year: %(total)s', total=statistics.year_total) }}</h6>
+            <div class="usage-year">
+                {% for week in statistics.weeks %}
+                    <div class="usage-week">
+                        {% for cell in week %}
+                            {% if cell %}
+                                <i class="usage-day level-{{ 0 if not cell[1] else 1 + (3 * cell[1] / statistics.year_max)|round(0, 'floor')|int }}" title="{{ cell[0].isoformat() }}: {{ cell[1] }}"></i>
+                            {% else %}
+                                <i class="usage-day usage-day--none"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
 </div>
 {% endblock %}

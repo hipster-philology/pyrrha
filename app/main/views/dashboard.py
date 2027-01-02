@@ -8,6 +8,7 @@ from typing import List
 from app import db
 from app.decorators import admin_required
 from app.main.views.utils import render_template_with_nav_info
+from app.utils.statistics import usage_statistics
 from app.models import Corpus, User, Role, ControlLists, CorpusUser, ControlListsUser, WordToken
 from .. import main
 
@@ -17,7 +18,7 @@ from .. import main
 @admin_required
 def dashboard():
     """Admin dashboard."""
-    return render_template_with_nav_info('main/dashboard.html')
+    return render_template_with_nav_info('main/dashboard.html', statistics=usage_statistics())
 
 
 @main.route('/control-lists', methods=['GET'])

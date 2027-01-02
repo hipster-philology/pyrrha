@@ -1,10 +1,13 @@
+from datetime import datetime, timedelta
+
 from flask import url_for
 
 from app.models import (
-    AllowedLemma, ControlLists, Corpus, CorpusCustomDictionary, PublicationStatus, User,
+    AllowedLemma, ChangeRecord, ControlLists, Corpus, CorpusCustomDictionary, PublicationStatus, User,
 )
 from app.utils import PyrrhaError
 from app.utils.response import format_api_like_reply
+from app.utils.statistics import usage_statistics
 from .base import TestBase
 
 
@@ -55,3 +58,16 @@ class TestSmallIssues(TestBase):
                 self.assertIn("Correct several lines at once.", page)
                 self.assertNotIn("db-upgrade", page)
                 self.assertNotIn("add-columns", page)
+
+    def test_usage_statistics_count_corrections_without_names(self):
+        """ #142 """
+        for order, age in enumerate((0, 0, 3, 40, 400)):
+            self.db.session.add(ChangeRecord(corpus=1, user_id=1, form="f", lemma="a", lemma_new="b",
+                                             created_on=datetime.utcnow() - timedelta(days=age)))
+        self.db.session.commit()
+        figures = usage_statistics()
+        self.assertEqual((figures["month_total"], figures["year_total"], len(figures["month"])), (3, 4, 30))
+        self.assertEqual([tuple(row) for row in figures["corpora"]], [(1, "C", 3)])
+        page = self.client.get(url_for("main.dashboard")).get_data(as_text=True)
+        self.assertIn("Corrections over the last 30 days: 3", page)
+        self.assertNotIn("ppa-admin@ppa.fr", page.split("Usage", 1)[1])

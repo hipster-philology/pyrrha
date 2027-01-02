@@ -2047,6 +2047,8 @@ class CorpusCustomDictionary(db.Model):
 
 class ChangeRecord(db.Model):
     """ A change record keep track of lemma, POS or morph that have been changed for a particular form"""
+    # Usage statistics count the corrections of a period
+    __table_args__ = (db.Index('ix_change_record_created_on', 'created_on'),)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     corpus = db.Column(db.Integer, db.ForeignKey('corpus.id', ondelete="CASCADE"))
     word_token_id = db.Column(db.Integer, db.ForeignKey('word_token.id', ondelete="SET NULL"), nullable=True,
