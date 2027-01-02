@@ -162,3 +162,20 @@ class TestAnnotationTableFeatures(TokenCorrect2CorporaHelpers):
         self.page.wait_for_timeout(500)
         assert len(messages) == 1
         assert self.page.locator("#allowed_values").input_value() == "a" * 2000
+
+    def test_lemmatizer_status_is_shown(self):
+        answers = {"status": 400}
+        # The test configuration has one service, which is not running: its answers are faked
+        self.page.route(
+            lambda url: url.startswith("http://localhost:4567/"),
+            lambda route: route.fulfill(status=answers["status"], headers={"Access-Control-Allow-Origin": "*"})
+        )
+        self.page.goto(self.url_for("main.corpus_new"))
+        select, status = self.page.locator("#language-model"), self.page.locator("#service-status")
+        select.select_option(index=1)
+        self.page.locator("#service-status.text-success").wait_for()
+        answers["status"] = 503
+        select.select_option(value="disabled")
+        select.select_option(index=1)
+        self.page.locator("#service-status.text-danger").wait_for()
+        assert status.inner_text()
