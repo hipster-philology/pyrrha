@@ -150,3 +150,15 @@ class TestAnnotationTableFeatures(TokenCorrect2CorporaHelpers):
         self.page.locator("#write_your_own").wait_for(state="visible")
         self.page.locator("#checkbox_reuse").check()
         self.page.locator("#write_your_own").wait_for(state="hidden")
+
+    def test_too_large_text_is_not_sent(self):
+        self.addCorpus(cl=True)
+        self.app.config["TEXTFIELD_MAX_SIZE"] = 0.001
+        self.page.goto(self.url_for("control_lists_bp.edit", cl_id=1, allowed_type="lemma"))
+        messages = []
+        self.page.on("dialog", lambda dialog: (messages.append(dialog.message), dialog.accept()))
+        self.page.locator("#allowed_values").fill("a" * 2000)
+        self.page.locator("#submit").click()
+        self.page.wait_for_timeout(500)
+        assert len(messages) == 1
+        assert self.page.locator("#allowed_values").input_value() == "a" * 2000

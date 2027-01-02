@@ -38,3 +38,9 @@ class TestSmallIssues(TestBase):
         self.assertEqual({(x.label, x.readable) for x in AllowedLemma.query}, {("de", "of"), ("le", None)})
         with self.assertRaises(PyrrhaError):
             AllowedLemma.add_batch(["a\tone", "a\ttwo"], 1)
+
+    def test_textfield_limit_is_given_to_the_page(self):
+        url = url_for("control_lists_bp.edit", cl_id=1, allowed_type="lemma")
+        self.assertNotIn("data-textfield-max", self.client.get(url).get_data(as_text=True))
+        self.app.config["TEXTFIELD_MAX_SIZE"] = 2.0
+        self.assertIn('data-textfield-max="2.0"', self.client.get(url).get_data(as_text=True))

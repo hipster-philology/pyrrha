@@ -52,6 +52,10 @@ class Config:
         'bo_CN': 'བོད་ཡིག',
     }
 
+    # Largest text accepted in a text field, in megabytes (0: no limit). Set it to what the web server
+    # accepts (e.g. nginx client_max_body_size), so that users get a message instead of an error page.
+    TEXTFIELD_MAX_SIZE = float(os.environ.get("PYRRHA_TEXTFIELD_MAX_SIZE") or 0)
+
     # Defaults
     PAGINATION_DEFAULT_TOKENS = 100
     CORPUS_UPLOAD_CHUNK_SIZE = int(os.environ.get("CORPUS_UPLOAD_CHUNK_SIZE", 2000))

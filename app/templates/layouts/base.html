@@ -7,7 +7,7 @@
         {# Any templates that extend this template can set custom_head_tags to add scripts to their page #}
         {% block custom_head_tags %}{% endblock %}
     </head>
-    <body>
+    <body{% if config.TEXTFIELD_MAX_SIZE %} data-textfield-max="{{ config.TEXTFIELD_MAX_SIZE }}" data-textfield-message="{{ _('This text is too large to be sent: the limit is %(size)s MB.', size=config.TEXTFIELD_MAX_SIZE) }}"{% endif %}>
         {% block nav %}
             {{ nav.render_nav(current_user, corpora=favorites, control_lists=control_lists) }}
         {%  endblock %}
