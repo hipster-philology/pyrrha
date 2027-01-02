@@ -14,6 +14,7 @@ from ..utils import PyrrhaError
 from ..utils.forms import strip_or_none, read_input_morph, read_input_POS
 from ..utils.response import format_api_like_reply
 from .forms import SendMailToAdmin, Rename
+from ..utils.flashes import flash_duplicated_lemmas
 
 AUTOCOMPLETE_LIMIT = 20
 
@@ -191,6 +192,8 @@ def edit(cl_id, allowed_type, control_list):
                 allowed_values = read_input_morph(allowed_values)
             control_list.update_allowed_values(allowed_type, allowed_values)
             flash(_("Control List Updated"), category="success")
+            if allowed_type == "lemma":
+                flash_duplicated_lemmas(allowed_values)
         except PyrrhaError as exception:
             flash(_("A Pyrrha error occurred: %(error)s", error=exception), category="error")
         except:

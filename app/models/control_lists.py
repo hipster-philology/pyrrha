@@ -398,8 +398,19 @@ class AllowedLemma(db.Model):
         return label.strip(), gloss.strip() or None
 
     @staticmethod
+    def duplicates(allowed_values):
+        """ Lemmas written more than once in the input, in order of appearance
+
+        :param allowed_values: Input lines, as for add_batch
+        """
+        counts = Counter(AllowedLemma.parse_line(value)[0] for value in allowed_values)
+        return [label for label, count in counts.items() if count > 1 and label.strip()]
+
+    @staticmethod
     def add_batch(allowed_values, control_lists_id, _commit=False):
         """ Add a batch of allowed values
+
+        Repeated lemmas are added once (see `duplicates` to warn about them), unless their glosses differ.
 
         :param allowed_values: List of lemmas, each optionally followed by a tabulation and a gloss
         :param control_lists_id: Id of the Control List
@@ -411,15 +422,15 @@ class AllowedLemma(db.Model):
         orphans = [gloss for label, gloss in parsed if not label.strip()]
         if orphans:
             raise PyrrhaError("Following glosses have no lemma: " + ", ".join(orphans))
-        labels = [label for label, _ in parsed]
-        if len(labels) != len(set(labels)):
-            raise PyrrhaError("Following values are duplicated: " + ", ".join(
-                [
-                    lemma
-                    for lemma, cnt in Counter(labels).items()
-                    if cnt > 1
-                ]
-            ))
+        merged, conflicts = {}, []
+        for label, gloss in parsed:
+            if gloss and merged.get(label) and merged[label] != gloss:
+                conflicts.append(label)
+            merged[label] = merged.get(label) or gloss
+        if conflicts:
+            raise PyrrhaError("Following values are given with different glosses: " + ", ".join(conflicts))
+        parsed = list(merged.items())
+        labels = list(merged)
         # Skip lemmas already in the list instead of failing on the unique index
         existing = {}
         for start in range(0, len(labels), 500):

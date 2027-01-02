@@ -15,6 +15,7 @@ from app.models import CorpusUser, ControlLists, ControlListsUser, WordToken, Ch
 from .utils import render_template_with_nav_info
 from app.utils import PyrrhaError, ValidationError
 from app.utils.forms import create_input_format_convertion, read_input_tokens
+from app.utils.flashes import flash_duplicated_lemmas
 from .. import main
 from ...utils.forms import strip_or_none
 from ...models import Corpus, Column
@@ -140,6 +141,7 @@ def corpus_new():
                 current_controlList.filter_ignore = 'ignore' in list_filter
                 db.session.commit()
                 flash(_("New corpus registered"), category="success")
+                flash_duplicated_lemmas(form_kwargs.get("allowed_lemma"))
             except (sqlalchemy.exc.StatementError, sqlalchemy.exc.IntegrityError) as e:
                 db.session.rollback()
                 flash(_("The corpus cannot be registered. Check your data"), category="error")
@@ -272,6 +274,7 @@ def corpus_new_init():
         logger.error(e)
         return jsonify({"error": "The corpus cannot be registered. Check your data."}), 400
 
+    flash_duplicated_lemmas(form_kwargs.get("allowed_lemma"))
     return jsonify({"corpus_id": corpus.id})
 
 

@@ -30,3 +30,11 @@ class TestSmallIssues(TestBase):
         self.client.post(url)
         self.db.session.expire_all()
         self.assertEqual(self.db.session.get(ControlLists, 1).public, PublicationStatus.private)
+
+    def test_duplicated_lemmas_are_added_once_with_a_warning(self):
+        url = url_for("control_lists_bp.edit", cl_id=1, allowed_type="lemma")
+        page = self.client.post(url, data={"allowed_values": "de\nde\tof\nle"}).get_data(as_text=True)
+        self.assertIn("Duplicated lemmas were added only once: de", page)
+        self.assertEqual({(x.label, x.readable) for x in AllowedLemma.query}, {("de", "of"), ("le", None)})
+        with self.assertRaises(PyrrhaError):
+            AllowedLemma.add_batch(["a\tone", "a\ttwo"], 1)
