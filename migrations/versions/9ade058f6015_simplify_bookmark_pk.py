@@ -41,8 +41,28 @@ def upgrade():
             ondelete='CASCADE',
         )
     else:
+        # Deduplicate as above: keep only one bookmark per (corpus_id, user_id).
+        op.execute("""
+            DELETE FROM bookmark
+            WHERE token_id < (
+                SELECT MAX(other.token_id) FROM bookmark AS other
+                WHERE other.corpus_id = bookmark.corpus_id AND other.user_id = bookmark.user_id
+            )
+        """)
         # SQLite requires full table reconstruction to change the PK.
-        with op.batch_alter_table('bookmark') as batch_op:
+        # The table is described without its old primary key: reflected, token_id would stay part
+        # of it next to the new one
+        bookmark = sa.Table(
+            'bookmark', sa.MetaData(),
+            sa.Column('corpus_id', sa.Integer(), nullable=False),
+            sa.Column('user_id', sa.Integer(), nullable=False),
+            sa.Column('token_id', sa.Integer(), nullable=False),
+            sa.Column('page', sa.Integer(), nullable=False),
+            sa.ForeignKeyConstraint(['corpus_id'], ['corpus.id'], ondelete='CASCADE'),
+            sa.ForeignKeyConstraint(['token_id'], ['word_token.id'], ondelete='CASCADE'),
+            sa.ForeignKeyConstraint(['user_id'], ['users.id']),
+        )
+        with op.batch_alter_table('bookmark', copy_from=bookmark, recreate='always') as batch_op:
             batch_op.create_primary_key('bookmark_pkey', ['corpus_id', 'user_id'])
 
 

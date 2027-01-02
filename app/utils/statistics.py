@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 from app import db
 from app.models import ChangeRecord, Corpus
+from app.utils.dates import utcnow
 
 
 def corrections_per_day(days: int, today: date = None):
@@ -10,7 +11,7 @@ def corrections_per_day(days: int, today: date = None):
 
     :return: List of (date, count)
     """
-    today = today or datetime.utcnow().date()
+    today = today or utcnow().date()
     first = today - timedelta(days=days - 1)
     day = db.func.date(ChangeRecord.created_on)
     counts = {
@@ -28,7 +29,7 @@ def most_active_corpora(days: int = 30, limit: int = 10):
     return (
         db.session.query(Corpus.id, Corpus.name, total)
         .join(ChangeRecord, ChangeRecord.corpus == Corpus.id)
-        .filter(ChangeRecord.created_on >= datetime.utcnow() - timedelta(days=days))
+        .filter(ChangeRecord.created_on >= utcnow() - timedelta(days=days))
         .group_by(Corpus.id, Corpus.name)
         .order_by(total.desc(), Corpus.name)
         .limit(limit)

@@ -227,6 +227,9 @@ class TestUserAccount(Helpers):
         )
 
     def test_invite_new_user(self):
+        self.invite_new_user()
+
+    def invite_new_user(self):
         self.admin_login()
         self.page.get_by_role("link", name="Admin", exact=False).first.click()
         self.page.wait_for_load_state("networkidle")
@@ -248,7 +251,7 @@ class TestUserAccount(Helpers):
         return user
 
     def test_join_from_invite(self):
-        user = self.test_invite_new_user()
+        user = self.invite_new_user()
         url = self.url_for("account.join_from_invite", user_id=user.id, token="FAKE_TOKEN")
         self.page.goto(url)
         self.page.wait_for_load_state("networkidle")

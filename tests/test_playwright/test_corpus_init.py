@@ -572,7 +572,7 @@ class TestCorpusRegistration(Helpers):
         assert 'error' in data
 
         db.session.expire_all()
-        assert Corpus.query.get(pending_id) is None
+        assert db.session.get(Corpus, pending_id) is None
 
 
 class TestAdminPendingCorpora(Helpers):
@@ -621,6 +621,6 @@ class TestAdminPendingCorpora(Helpers):
         self.page.wait_for_load_state("networkidle")
 
         db.session.expire_all()
-        assert Corpus.query.get(pending_id) is None
+        assert db.session.get(Corpus, pending_id) is None
         # Flash message contains the name, so check the table rows specifically
         assert self.page.locator("table tbody td", has_text="__admin_delete__").count() == 0

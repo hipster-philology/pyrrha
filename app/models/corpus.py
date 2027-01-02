@@ -30,6 +30,7 @@ from .control_lists import ControlLists, ControlListsUser, AllowedPOS, AllowedMo
 
 
 from collections import namedtuple
+from ..utils.dates import utcnow
 
 
 CorpusStatistics = namedtuple("CorpusStatistics",
@@ -105,7 +106,7 @@ class Corpus(db.Model):
     control_lists_id = db.Column(db.Integer, db.ForeignKey('control_lists.id'), nullable=False)
     delimiter_token = db.Column(db.String(12), default=None)
     status = db.Column(db.Enum('pending', 'active', name='corpus_status'), nullable=False, default='active')
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     control_lists = db.relationship("ControlLists")
     word_token_history = db.relationship('TokenHistory', lazy='select', cascade="all, delete-orphan", passive_deletes=True)

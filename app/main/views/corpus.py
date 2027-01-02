@@ -252,7 +252,7 @@ def corpus_new_init():
             data.get("punct"), data.get("numeral"),
             data.get("ignore"), data.get("metadata"),
         ] if f]
-        current_cl = ControlLists.query.get(corpus.control_lists_id)
+        current_cl = db.session.get(ControlLists, corpus.control_lists_id)
         current_cl.filter_punct = 'punct' in list_filter
         current_cl.filter_metadata = 'metadata' in list_filter
         current_cl.filter_numeral = 'numeral' in list_filter

@@ -1,3 +1,6 @@
+from contextlib import chdir, contextmanager
+from tempfile import TemporaryDirectory
+
 from sqlalchemy import text
 from app import db
 
@@ -20,3 +23,10 @@ def teardown_db():
             conn.execute(text("DROP TYPE IF EXISTS corpus_status"))
         conn.commit()
     db.engine.dispose()
+
+
+@contextmanager
+def temporary_cwd():
+    """ Work in an empty directory, removed afterwards """
+    with TemporaryDirectory() as directory, chdir(directory):
+        yield directory

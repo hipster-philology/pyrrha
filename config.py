@@ -140,6 +140,9 @@ class BaseTestConfig(Config):
     # Disable CSRF for login purpose
     WTF_CSRF_ENABLED = False
 
+    # Tests never talk to a mail server
+    MAIL_SUPPRESS_SEND = True
+
     # Email
     MAIL_SERVER = os.environ.get('MAIL_SERVER') or 'smtp.mailgun.org'
     MAIL_PORT = 465

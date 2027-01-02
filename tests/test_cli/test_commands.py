@@ -8,7 +8,7 @@ from click.testing import CliRunner
 from app import db, create_app
 from app.cli import DEFAULT_FILENAMES, make_cli
 from app.models import Corpus, Role, User
-from tests.conftest import teardown_db
+from tests.conftest import teardown_db, temporary_cwd
 
 
 TOKENS = "form\tlemma\tPOS\tmorph\nDe\tde\tPRE\t_\nseint\tsaint\tADJ\t_\n"
@@ -40,7 +40,7 @@ class TestCommands(TestCase):
             f.write(content)
 
     def test_a_directory_is_imported_listed_and_dumped(self):
-        with self.runner.isolated_filesystem():
+        with temporary_cwd():
             os.mkdir("source")
             self.write(os.path.join("source", DEFAULT_FILENAMES["tokens"]), TOKENS)
             self.write(os.path.join("source", DEFAULT_FILENAMES["lemma"]), "de\nsaint\tholy\n")
@@ -64,14 +64,14 @@ class TestCommands(TestCase):
             self.assertIn("created", self.invoke("corpus-from-dir", "Again", "--path", "dump"))
 
     def test_import_errors_are_told(self):
-        with self.runner.isolated_filesystem():
+        with temporary_cwd():
             os.mkdir("empty")
             self.assertIn("Corpus not found", self.invoke("corpus-from-dir", "x", "--path", "empty"))
             self.assertIn("Corpus not found", self.invoke("corpus-dump", "999", "--path", "dump"))
             self.write(os.path.join("empty", DEFAULT_FILENAMES["tokens"]), TOKENS)
 
     def test_a_file_is_imported_with_its_lists(self):
-        with self.runner.isolated_filesystem():
+        with temporary_cwd():
             self.write("tokens.tsv", TOKENS)
             self.write("lemma.txt", "de\nsaint\n")
             self.write("POS.txt", "PRE,ADJ")
@@ -86,7 +86,7 @@ class TestCommands(TestCase):
         with self.app.app_context():
             if db.engine.dialect.name != "sqlite":
                 self.skipTest("PostgreSQL is dumped with pg_dump")
-        with self.runner.isolated_filesystem():
+        with temporary_cwd():
             self.assertIn("copied", self.invoke("db-dump", "copy.sqlite"))
             self.assertGreater(os.path.getsize("copy.sqlite"), 0)
 

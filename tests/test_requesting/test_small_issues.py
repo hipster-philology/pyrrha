@@ -9,6 +9,7 @@ from app.utils import PyrrhaError
 from app.utils.response import format_api_like_reply
 from app.utils.statistics import usage_statistics
 from .base import TestBase
+from app.utils.dates import utcnow
 
 
 class TestSmallIssues(TestBase):
@@ -63,7 +64,7 @@ class TestSmallIssues(TestBase):
         """ #142 """
         for order, age in enumerate((0, 0, 3, 40, 400)):
             self.db.session.add(ChangeRecord(corpus=1, user_id=1, form="f", lemma="a", lemma_new="b",
-                                             created_on=datetime.utcnow() - timedelta(days=age)))
+                                             created_on=utcnow() - timedelta(days=age)))
         self.db.session.commit()
         figures = usage_statistics()
         self.assertEqual((figures["month_total"], figures["year_total"], len(figures["month"])), (3, 4, 30))

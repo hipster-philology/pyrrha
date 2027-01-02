@@ -11,6 +11,7 @@ from app.main.views.utils import render_template_with_nav_info
 from app.utils.statistics import usage_statistics
 from app.models import Corpus, User, Role, ControlLists, CorpusUser, ControlListsUser, WordToken
 from .. import main
+from app.utils.dates import utcnow
 
 
 @main.route('/dashboard', methods=['GET'])
@@ -127,7 +128,7 @@ def _admin_list_corpora_compat():
 def admin_pending_corpora():
     """List all pending (incomplete) corpora for admin review."""
     max_age_hours = current_app.config.get("PENDING_CORPUS_MAX_AGE_HOURS", 24)
-    threshold = datetime.utcnow() - timedelta(hours=max_age_hours)
+    threshold = utcnow() - timedelta(hours=max_age_hours)
 
     rows = (
         db.session.query(Corpus, db.func.count(WordToken.id).label('token_count'))
