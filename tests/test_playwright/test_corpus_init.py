@@ -384,6 +384,8 @@ class TestCorpusRegistration(Helpers):
         assert not details[0].is_visible(), "Nothing should be displayed now"
 
     def test_lemmatization_service_runs(self):
+        import socket
+        import time
         from multiprocessing import Process
         from flask import Flask, request, Response
 
@@ -411,6 +413,13 @@ class TestCorpusRegistration(Helpers):
         second_app.start()
 
         try:
+            # The service takes a moment to listen, longer on a loaded machine
+            for _ in range(100):
+                try:
+                    socket.create_connection(("localhost", 4567), timeout=1).close()
+                    break
+                except OSError:
+                    time.sleep(0.1)
             self.go_to_new_corpus()
             self.page.locator("#corpusName").fill("Test")
             # Lemmatization lives in mode 3.
