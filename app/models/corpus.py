@@ -1986,7 +1986,7 @@ class CorpusCustomDictionary(db.Model):
             query_fields = [CorpusCustomDictionary.label, CorpusCustomDictionary.secondary_label]
             retrieve_fields = [CorpusCustomDictionary.label, CorpusCustomDictionary.secondary_label]
         elif category == "POS":
-            retrieve_fields = [CorpusCustomDictionary.secondary_label]
+            retrieve_fields = [CorpusCustomDictionary.label]
             query_fields = [CorpusCustomDictionary.label]
         else:
             retrieve_fields = [CorpusCustomDictionary.label]
