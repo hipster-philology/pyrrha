@@ -21,3 +21,12 @@ class TestSmallIssues(TestBase):
         self.db.session.commit()
         results = CorpusCustomDictionary.get_like(1, "NOM", True, category="POS")
         self.assertEqual([format_api_like_reply(r, "POS") for r in results], ["NOMxyz"])
+
+    def test_a_public_list_can_be_made_private(self):
+        url = url_for("control_lists_bp.go_private", control_list_id=1)
+        page = self.client.get(url_for("control_lists_bp.get", control_list_id=1)).get_data(as_text=True)
+        self.assertIn(url, page)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url)
+        self.db.session.expire_all()
+        self.assertEqual(self.db.session.get(ControlLists, 1).public, PublicationStatus.private)

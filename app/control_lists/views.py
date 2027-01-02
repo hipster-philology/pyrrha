@@ -371,6 +371,21 @@ def go_public(control_list_id):
     return redirect(url_for("control_lists_bp.get", control_list_id=control_list_id))
 
 
+@control_lists_bp.route('/controls/<int:control_list_id>/go_private', methods=["POST"])
+@login_required
+def go_private(control_list_id):
+    """ Takes a public (or submitted) list back to private. Users already linked to it keep their access.
+    """
+    control_list, is_owner = ControlLists.get_linked_or_404(control_list_id=control_list_id, user=current_user)
+    if not current_user.is_admin():
+        flash(_("You do not have the rights for this action."), category="error")
+    else:
+        control_list.public = PublicationStatus.private
+        db.session.commit()
+        flash(_('This list is now private.'), 'success')
+    return redirect(url_for("control_lists_bp.get", control_list_id=control_list_id))
+
+
 @control_lists_bp.route("/controls/<int:control_list_id>/informations/edit", methods=["GET", "POST"])
 @login_required
 @cl_editable("control_list_id")
