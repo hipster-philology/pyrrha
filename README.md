@@ -198,6 +198,8 @@ python manage.py edit-user someone@example.com --confirm-mail --role Administrat
 
 # Confirm email only
 python manage.py edit-user someone@example.com --confirm-mail
+# Forgotten password, without e-mails: asks for the new one
+python manage.py edit-user someone@example.com --password
 ```
 
 ## How to contribute
