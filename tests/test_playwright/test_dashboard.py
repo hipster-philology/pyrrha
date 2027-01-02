@@ -74,7 +74,8 @@ class TestDashboard(Helpers):
         assert corpora_names == inserted_corpora
 
         # Create a corpus
-        self.page.get_by_role("link", name="New Corpus", exact=False).click()
+        with self.page.expect_navigation():
+            self.page.get_by_role("link", name="New Corpus", exact=False).click()
         self.page.locator("#corpusName").fill("FreshNewCorpus")
         self.write_lorem_ipsum_tokens()
         self.page.locator("#label_checkbox_create").click()

@@ -274,7 +274,8 @@ class TestUserAccount(Helpers):
         assert self.page.locator(".alert-success").text_content().strip() == "You are now logged in. Welcome back!"
         assert self.page.locator("h3").first.text_content().strip() == "You need to confirm your account before continuing."
 
-        self.page.get_by_role("link", name="New Corpus").first.click()
+        with self.page.expect_navigation():
+            self.page.get_by_role("link", name="New Corpus").first.click()
         self.page.get_by_role("link", name="Resend confirmation email")
         self.page.get_by_role("link", name="Corpora", exact=False).first.click()
         self.page.get_by_role("link", name="Resend confirmation email")
