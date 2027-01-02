@@ -384,9 +384,8 @@ class TestCorpusRegistration(Helpers):
         assert not details[0].is_visible(), "Nothing should be displayed now"
 
     def test_lemmatization_service_runs(self):
-        import socket
-        import time
-        from multiprocessing import Process
+        from threading import Thread
+        from werkzeug.serving import make_server
         from flask import Flask, request, Response
 
         fixture_app = Flask("fixture")
@@ -405,21 +404,12 @@ class TestCorpusRegistration(Helpers):
                 },
             )
 
-        second_app = Process(
-            target=fixture_app.run,
-            daemon=True,
-            kwargs={"host": "localhost", "port": 4567}
-        )
-        second_app.start()
+        # A thread rather than a forked process, which could hang on a lock held by another thread.
+        # The port is listening as soon as the server is created.
+        server = make_server("localhost", 4567, fixture_app, threaded=True)
+        Thread(target=server.serve_forever, daemon=True).start()
 
         try:
-            # The service takes a moment to listen, longer on a loaded machine
-            for _ in range(100):
-                try:
-                    socket.create_connection(("localhost", 4567), timeout=1).close()
-                    break
-                except OSError:
-                    time.sleep(0.1)
             self.go_to_new_corpus()
             self.page.locator("#corpusName").fill("Test")
             # Lemmatization lives in mode 3.
@@ -434,9 +424,8 @@ class TestCorpusRegistration(Helpers):
             assert self.page.locator("#tokens-result").input_value().split("\n") == ["token\tlemma", "Je\t0", "suis\t1"]
             assert "Done" in self.page.locator("#lemmatize-status").text_content()
         finally:
-            second_app.terminate()
-            second_app.join(2)
-            second_app.close()
+            server.shutdown()
+            server.server_close()
 
     def test_registration_filters(self):
         self.add_user("foo", "foo")
