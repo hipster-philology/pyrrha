@@ -21,7 +21,7 @@ from ...utils.forms import strip_or_none
 from ...models import Corpus, Column
 from ...utils.response import format_api_like_reply
 from ...errors import MissingTokenColumnValue, NoTokensInput
-from .utils import requires_corpus_admin_access, requires_corpus_access
+from .utils import requires_corpus_admin_access, requires_corpus_access, revoke_unused_access
 from ..forms import Delete
 from app.utils import PreferencesUpdateError, PersonalDictionaryError
 from app import logger
@@ -99,6 +99,8 @@ def corpus_new():
                 tokens = read_input_tokens(request.form.get("tsv"))
                 try:
                     control_list = ControlLists.get_or_404(request.form.get("control_list_select"))
+                    if not control_list.can_be_used_by(current_user):
+                        abort(403)
                 except Exception as e:
                     flash(_("This control list does not exist"), category="error")
                     logger.error(e)
@@ -135,11 +137,13 @@ def corpus_new():
                 ControlLists.link(corpus.control_lists_id, current_user.id, is_owner=cl_owner)
                 db.session.commit()
                 current_controlList = ControlLists.query.filter_by(**{"id":corpus.control_lists_id}).first_or_404()
-                current_controlList.filter_punct = 'punct' in list_filter
-                current_controlList.filter_metadata = 'metadata' in list_filter
-                current_controlList.filter_numeral = 'numeral' in list_filter
-                current_controlList.filter_ignore = 'ignore' in list_filter
-                db.session.commit()
+                # The filters belong to the list: only its owners may change them
+                if cl_owner or current_controlList.is_owned_by(current_user):
+                    current_controlList.filter_punct = 'punct' in list_filter
+                    current_controlList.filter_metadata = 'metadata' in list_filter
+                    current_controlList.filter_numeral = 'numeral' in list_filter
+                    current_controlList.filter_ignore = 'ignore' in list_filter
+                    db.session.commit()
                 flash(_("New corpus registered"), category="success")
                 flash_duplicated_lemmas(form_kwargs.get("allowed_lemma"))
             except (sqlalchemy.exc.StatementError, sqlalchemy.exc.IntegrityError) as e:
@@ -227,6 +231,8 @@ def corpus_new_init():
     try:
         if control_list_mode == "reuse":
             control_list = ControlLists.get_or_404(data.get("control_list_select"))
+            if not control_list.can_be_used_by(current_user):
+                raise NotFound()
             cl_owner = False
         else:
             tokens_placeholder, allowed_lemma, allowed_morph, allowed_POS = \
@@ -253,11 +259,13 @@ def corpus_new_init():
             data.get("ignore"), data.get("metadata"),
         ] if f]
         current_cl = db.session.get(ControlLists, corpus.control_lists_id)
-        current_cl.filter_punct = 'punct' in list_filter
-        current_cl.filter_metadata = 'metadata' in list_filter
-        current_cl.filter_numeral = 'numeral' in list_filter
-        current_cl.filter_ignore = 'ignore' in list_filter
-        db.session.commit()
+        # The filters belong to the list: only its owners may change them
+        if cl_owner or current_cl.is_owned_by(current_user):
+            current_cl.filter_punct = 'punct' in list_filter
+            current_cl.filter_metadata = 'metadata' in list_filter
+            current_cl.filter_numeral = 'numeral' in list_filter
+            current_cl.filter_ignore = 'ignore' in list_filter
+            db.session.commit()
 
     except NotFound:
         db.session.rollback()
@@ -477,36 +485,30 @@ def switch_control_lists_access(
     :param list users: list of users to switch
     :param int old_control_lists_id: ID of old control list
     """
+    old_control_list = ControlLists.get_or_404(old_control_lists_id)
+    may_revoke = current_user.is_admin() or old_control_list.is_owned_by(current_user)
     for user in users:
-        # do not delete access to old control list if another corpus uses it
-        for user_corpus in Corpus.for_user(user):
-            if user_corpus.control_lists_id == old_control_lists_id and user_corpus.id != corpus.id:
-                break
-        else:
-            control_lists_user = ControlListsUser.query.filter(
-                ControlListsUser.control_lists_id == old_control_lists_id,
-                ControlListsUser.user_id == user.id,
-            ).one_or_none()
-            # do not delete access to old control list if user is owner
-            if control_lists_user and not control_lists_user.is_owner:
-                db.session.delete(control_lists_user)
+        if may_revoke:
+            revoke_unused_access(old_control_lists_id, user.id, corpus.id)
         # add access to new control list
         ControlLists.link(corpus.control_lists_id, user.id)
     db.session.commit()
 
 
-@main.route('/corpus/<int:corpus_id>/switch_cl', methods=["GET"])
+@main.route('/corpus/<int:corpus_id>/switch_cl', methods=["GET", "POST"])
 @login_required
 @requires_corpus_admin_access("corpus_id")
 def control_list_switch(corpus_id: int):
     """Switch control list."""
     corpus = Corpus.get_or_404(corpus_id)
     current_control_lists = ControlLists.get_or_404(corpus.control_lists_id)
-    if request.args.get("control_list_select"):
+    if request.method == "POST" and request.form.get("control_list_select"):
         try:
             control_list = ControlLists.get_or_404(
-                request.args.get("control_list_select")
+                request.form.get("control_list_select")
             )
+            if not control_list.can_be_used_by(current_user):
+                abort(403)
             users = [
                 current_user,
                 *[

@@ -253,6 +253,10 @@ class ControlLists(db.Model):
             ).scalar()
         return True
 
+    def can_be_used_by(self, user) -> bool:
+        """ Whether a user may read the list and attach it to a corpus """
+        return self.public == PublicationStatus.public or bool(self.has_access(user))
+
     def is_owned_by(self, user):
         return db.session.query(literal(True)).filter(
             ControlListsUser.query.filter(

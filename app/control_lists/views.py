@@ -8,7 +8,7 @@ from werkzeug.exceptions import BadRequest, NotFound, Forbidden
 
 
 from app.main.views.utils import render_template_with_nav_info
-from app.models import ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
+from app.models import Corpus, ControlLists, ControlListsUser, AllowedLemma, AllowedMorph, WordToken, User, PublicationStatus, CorpusCustomDictionary
 from app import db, email, csrf
 from ..utils import PyrrhaError
 from ..utils.forms import strip_or_none, read_input_morph, read_input_POS
@@ -235,6 +235,12 @@ def search_api(control_list_id, allowed_type):
     :param control_list_id: Id of the Control List
     :param allowed_type: Type of allowed value (lemma, morph, POS)
     """
+    control_list = ControlLists.get_or_404(control_list_id)
+    # The users of a corpus need the suggestions of its list, even if they are not linked to the list itself
+    if not control_list.can_be_used_by(current_user) and not any(
+            corpus.control_lists_id == control_list_id for corpus in Corpus.for_user(current_user)
+    ):
+        abort(403)
     payload = request.get_json(silent=True)
     form = (payload.get("form") if isinstance(payload, dict) else None) or request.args.get("form") or ""
     pos = (payload.get("pos") if isinstance(payload, dict) else None) or request.args.get("pos") or ""
@@ -350,7 +356,7 @@ def propose_as_public(control_list_id):
     return render_template_with_nav_info('control_lists/propose_as_public.html', form=form, control_list=control_list)
 
 
-@control_lists_bp.route('/controls/<int:control_list_id>/go_public', methods=["GET"])
+@control_lists_bp.route('/controls/<int:control_list_id>/go_public', methods=["POST"])
 @login_required
 def go_public(control_list_id):
     """ This routes makes a list public
