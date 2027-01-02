@@ -861,3 +861,9 @@ https://codepen.io/sergiopedercini/pen/jmKdbj/?source=post_page-----------------
 
 /* NoSpaceAfter marker next to the form */
 .at-nsa { margin-left: 3px; color: var(--at-text-muted); font-size: 12px; }
+
+/* News page, read from CHANGELOG.md */
+.news { max-width: 760px; }
+.news-entry h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #6c757d; margin: 1rem 0 .5rem; }
+.news-entry h3:first-child { margin-top: 0; }
+.news-entry li { margin-bottom: .35rem; line-height: 1.5; }

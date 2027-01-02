@@ -1,20 +1,42 @@
 # Pyrrha
 
+<!-- This file is also the News page of the application. Each "## " title is one entry; write for the people
+     who correct texts. The "### Upgrading" parts and the "## Migrations" entry are not shown there. -->
+
 ## Unreleased
 
-Upgrading requires a database migration (`python manage.py db-upgrade`) and `python manage.py translate compile`.
+### New
 
-* Values missing from the control list are highlighted in the annotation table and can be added to the custom dictionary in place.
-* One lemma, POS and morph correction can be applied to selected lines.
-* A lemma correction can be applied to every token with the old lemma.
-* Search can filter tokens on their neighbours.
-* Lemma lists accept a gloss (`lemma<TAB>gloss`); morph lists accept a `POS` column restricting each value.
-* In morphology search, `|` now means OR only when surrounded by spaces.
+* **Unknown values stand out.** Values missing from the control list are highlighted in the annotation table, and you can add them to the corpus dictionary on the spot.
+* **Correct several lines at once.** Tick lines and apply one lemma, POS or morphology to all of them.
+* **Correct a lemma everywhere.** A lemma correction can be applied to every token with the old lemma, whatever its form.
+* **Search by context.** Filter tokens on the words before or after them.
+* **Glosses and POS restrictions.** Lemma lists accept a gloss (`lemma<TAB>gloss`); morphology lists accept a `POS` column.
+* **News page**, and usage statistics for administrators.
+* Lemmatization services show whether they are online.
+* Public control lists can be made private again.
+
+### Changed
+
 * Similar tokens are no longer selected by default.
-* In lists of values, the Tab key types a tabulation, POS can be separated by commas, headers are not case\n  sensitive, and a missing label or header is reported instead of being saved or failing without a reason.\n* Autocomplete suggestions are sorted.
-* Fixed: corpus menu on the control list switch page, radio buttons of the corpus creation form, spaces around
-  values of POS lists.
-* Fixed: batch corrections, and saves on corpora hiding the gloss column, no longer erase glosses.
+* In morphology search, `|` means OR only when surrounded by spaces.
+* Suggestions are sorted.
+* In lists of values, the Tab key types a tabulation, POS can be separated by commas and column names ignore capitals.
+* Lemmas given twice are added once, with a warning.
+
+### Fixed
+
+* Batch corrections no longer erase glosses.
+* The corpus menu stays on the page to switch control lists.
+* The radio buttons of the corpus creation form work when clicked.
+* POS suggestions from the corpus dictionary are no longer empty.
+* A list with a missing column name or an empty value is refused with a clear message.
+
+### Upgrading
+
+* Run `python manage.py db-upgrade` and `python manage.py translate compile`.
+* Optional: `PYRRHA_TEXTFIELD_MAX_SIZE` (megabytes) warns users before they send a text the web server would refuse.
+* A forgotten password can be reset with `python manage.py edit-user EMAIL --password`.
 
 ## Migrations
 

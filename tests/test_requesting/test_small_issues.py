@@ -44,3 +44,14 @@ class TestSmallIssues(TestBase):
         self.assertNotIn("data-textfield-max", self.client.get(url).get_data(as_text=True))
         self.app.config["TEXTFIELD_MAX_SIZE"] = 2.0
         self.assertIn('data-textfield-max="2.0"', self.client.get(url).get_data(as_text=True))
+
+    def test_news_come_from_the_changelog(self):
+        """ #172: readable when logged out, without the notes for operators """
+        client = self.app.test_client()
+        for url in (url_for("main.news"), url_for("main.index")):
+            with self.subTest(url=url):
+                page = client.get(url).get_data(as_text=True)
+                self.assertIn("Latest changes", page)
+                self.assertIn("Correct several lines at once.", page)
+                self.assertNotIn("db-upgrade", page)
+                self.assertNotIn("add-columns", page)

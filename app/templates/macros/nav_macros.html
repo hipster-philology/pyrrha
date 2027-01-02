@@ -56,6 +56,9 @@
         </a>
             <ul class="navbar-nav mr-auto">
                 {{ header_items(current_user) }}
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'main.news' %}active{% endif %}" href="{{ url_for('main.news') }}">{{ _('News') }}</a>
+              </li>
 
               {% if current_user.is_authenticated %}
               <li class="nav-item">
