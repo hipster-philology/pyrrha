@@ -13,7 +13,7 @@ from flask_wtf import CSRFProtect
 from flask_babel import Babel, get_locale as get_babel_locale
 from sqlalchemy.engine import Engine
 from .ext_config import get_locale
-from .markdown_ext import Markdown
+from .markdown_ext import render_markdown
 from sqlite3 import Connection as SQLite3Connection
 
 
@@ -117,7 +117,7 @@ def create_app(config_name="dev"):
     login_manager.init_app(app)
     csrf.init_app(app)
     compress.init_app(app)
-    md = Markdown(app, safe_mode=True)
+    app.jinja_env.filters["markdown"] = render_markdown
     babel.init_app(app, locale_selector=get_locale)
 
 
