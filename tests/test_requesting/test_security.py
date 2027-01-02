@@ -113,7 +113,8 @@ class TestProductionConfig(TestBase):
         app.config = {"SECRET_KEY": SECRET_KEY_PLACEHOLDER, "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": db}
         with self.assertRaises(RuntimeError):
             ProductionConfig.init_app(app)
-        app.config = {"SECRET_KEY": "a-real-secret", "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": db}
+        app.config = {"SECRET_KEY": "a-real-secret", "ADMIN_PASSWORD": "x", "SQLALCHEMY_DATABASE_URI": db,
+                      "TRUSTED_HOSTS": ["pyrrha.example"]}
         ProductionConfig.init_app(app)
 
     def test_prod_requires_database_url(self):

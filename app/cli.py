@@ -82,6 +82,14 @@ def make_cli():
                     User.query.filter(User.id == user_id).update({User.role_id: new_role.id})
                     db.session.commit()
 
+    def warn_default_admin_password():
+        """ Installations created before the password was configurable may still use "admin" """
+        emails = {"ppa-admin@ppa.fr", app.config["ADMIN_EMAIL"].lower()}
+        for user in User.query.filter(User.email.in_(emails)):
+            if user.password_hash and user.verify_password("admin"):
+                click.echo(f"WARNING: {user.email} still has the default password. Change it with: "
+                           f"python manage.py --config <name> edit-user {user.email} --password", err=True)
+
     @click.command("db-create")
     def db_create():
         """ Creates the database and applies all Alembic migrations.
@@ -359,6 +367,7 @@ def make_cli():
         """Apply pending Alembic migrations."""
         with app.app_context():
             flask_migrate.upgrade(revision=revision)
+            warn_default_admin_password()
 
     @click.command("db-downgrade")
     @click.option("--revision", default="-1", show_default=True,

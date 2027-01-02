@@ -1,3 +1,4 @@
+import secrets
 from flask import current_app
 from flask_login import AnonymousUserMixin, UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -62,7 +63,7 @@ class User(UserMixin, db.Model):
     def __init__(self, **kwargs):
         super(User, self).__init__(**kwargs)
         if self.role is None:
-            if self.email == current_app.config['ADMIN_EMAIL']:
+            if self.email == current_app.config['ADMIN_EMAIL'].lower():
                 self.role = Role.query.filter_by(
                     permissions=Permission.ADMINISTER).first()
             if self.role is None:
@@ -194,12 +195,16 @@ class User(UserMixin, db.Model):
         :param db:
         :return:
         """
+        password = current_app.config["ADMIN_PASSWORD"]
+        if not password:
+            password = secrets.token_urlsafe(12)
+            print(f"Password of the administrator account {current_app.config['ADMIN_EMAIL']}, "
+                  f"shown only once: {password}")
         default_user = User(
             first_name="admin",
             last_name="admin",
-            email="ppa-admin@ppa.fr",
-            password="admin",
-            password_hash="pbkdf2:sha256:50000$ny4HJVBb$e2effd92d18140d2629d1f00bebbfbbd1544d8a81278e246b5c46e27f20daff4",
+            email=current_app.config["ADMIN_EMAIL"].lower(),
+            password=password,
             confirmed=True
         )
         db.session.add(default_user)
